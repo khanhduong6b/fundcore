@@ -248,6 +248,20 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
     amount: 1000,
     description: 'Phí lưu ký',
   });
+  // Khách Flex giả (mã CN-10001 là mã đặc biệt của finsupport, không phải dữ liệu thật): Q13/Q14
+  await db.collection(C.flexStockPortfolio).insertMany([
+    {
+      dateInt: di('2026-09-30'),
+      client_id: 'TK010',
+      customer_code: 'CN-10001',
+      asset_id: 'CK',
+      symbol: 'AAA',
+      volume: 10,
+      cost_price: 11000,
+    },
+    { dateInt: di('2026-09-30'), client_id: 'TK010', customer_code: 'CN-10001', asset_id: 'CB', volume: 2000 },
+  ]);
+  await db.collection(C.cashBalance).insertOne({ client_id: 'TK002', dateInt: di('2026-09-30'), amount: 5_000_000 });
   // Pro.trade (Q11): giá đóng cửa, ngành/sàn, NAV CCQ TCGF
   await db.collection(C.stockTradingData).insertOne({ dateInt: di('2026-09-30'), ticker: 'AAA', close: 12000 });
   await db.collection(C.symbolBranch).insertMany([

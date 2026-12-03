@@ -303,6 +303,26 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     expect(html.match(/new Chart\(/g)?.length).toBe(4);
   });
 
+  it('Q13 danh mục theo nhóm (Bravo + Flex, lọc phạm vi) và Q14 phải thu/trả + số dư tiền', async () => {
+    const g = await reports.run('tcam.group-portfolio', { date: '2026-09-30' }, admin, { today });
+    expect(rowsOf(g, 'portfolio').map((x) => [x.clientId, x.itemCode, x.marketAmount])).toEqual([
+      ['TK002', 'AAA', '12000000'],
+      ['TK010', 'AAA', '120000'],
+    ]);
+    expect(
+      rowsOf(await reports.run('tcam.group-portfolio', { date: '2026-09-30' }, stranger, { today }), 'portfolio'),
+    ).toHaveLength(0);
+    const cb = await reports.run('tcam.cbfactors', { date: '2026-09-30' }, admin, { today });
+    expect(rowsOf(cb, 'cbfactors')).toEqual([
+      { clientId: 'TK002', customerCode: 'KH002', customerName: 'Khách hàng Hai', phaiThu: '0', phaiTra: '2000000' },
+    ]);
+    expect(rowsOf(cb, 'details')[0]).toMatchObject({ kind: 'Phải trả', amount: '2000000' });
+    expect(rowsOf(cb, 'cash').find((x) => x.clientId === 'TK002')?.amount).toBe('5000000');
+    expect(
+      rowsOf(await reports.run('tcam.cbfactors', { date: '2026-09-30' }, stranger, { today }), 'cbfactors'),
+    ).toHaveLength(0);
+  });
+
   const browser = [
     '/usr/bin/google-chrome',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',

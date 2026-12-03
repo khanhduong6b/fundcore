@@ -3,6 +3,7 @@ import type {
   CashFlowV2Query,
   FinsupportReadPort,
   LegacyCashFlow,
+  LegacyCbFactors,
   LegacyContract,
   LegacyCustomer,
   LegacyNav,
@@ -52,6 +53,7 @@ export const FINSUPPORT_COLLECTIONS = {
   bravoStockPortfolio: 'tcam_qlts_bravo_stockportfolios',
   flexStockPortfolio: 'tcam_qlts_flex_stockportfolios',
   manualCbFactor: 'tcam_qlts_manual_cbfactors',
+  beta: 'tcsc_fiin_betas',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -198,22 +200,7 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
 
   async findCbFactors(customerCode: string, dateInt: number) {
     const d = await this.col(FINSUPPORT_COLLECTIONS.cbFactors).findOne({ customer_code: customerCode, dateInt });
-    if (!d) return null;
-    const details = (v: unknown) =>
-      (Array.isArray(v) ? (v as Doc[]) : []).map((x) => ({
-        description: legacyString(x.description ?? x.Description),
-        expenseCatgCode: legacyString(x.ExpenseCatgCode ?? x.expenseCatgCode),
-        amount: legacyDecimal(x.amount),
-      }));
-    return {
-      dateInt: legacyInt(d.dateInt),
-      clientId: legacyString(d.client_id),
-      customerCode,
-      phaiThu: legacyDecimal(d.phaiThu),
-      phaiTra: legacyDecimal(d.phaiTra),
-      phaiThuDetails: details(d.phaiThuDetails),
-      phaiTraDetails: details(d.phaiTraDetails),
-    };
+    return d ? { ...toCbFactors(d), customerCode } : null;
   }
 
   async listCashBalancesByDate(dateInt: number) {
@@ -334,6 +321,8 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .find({ symbol: { $in: [...symbols] } })
       .toArray();
     return docs.map((d) => ({
+      clientId: legacyString(d.client_id),
+      customerCode: legacyString(d.customer_code),
       symbol: String(d.symbol ?? ''),
       branchLevel2: legacyString(d.BranchLevel2),
       index: legacyString(d.index),
@@ -348,9 +337,12 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .next();
     return d ? legacyDecimalOrNull(d.UnitNAV) : null;
   }
-  async listBravoStockPortfolio(dateInt: number, customerCode: string) {
-    const docs = await this.col(FINSUPPORT_COLLECTIONS.bravoStockPortfolio).find({ dateInt, customerCode }).toArray();
+  async listBravoStockPortfolio(dateInt: number, customerCode?: string) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.bravoStockPortfolio)
+      .find(customerCode ? { dateInt, customerCode } : { dateInt })
+      .toArray();
     return docs.map((d) => ({
+      customerCode: String(d.customerCode ?? ''),
       itemCode: String(d.itemCode ?? ''),
       itemName: legacyString(d.itemName),
       closeInventory: legacyDecimal(d.closeInventory),
@@ -358,11 +350,16 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     }));
   }
 
-  async listFlexStockPortfolio(dateInt: number, key: { customerCode: string } | { clientId: string }) {
-    const filter: Doc =
-      'clientId' in key ? { dateInt, client_id: key.clientId } : { dateInt, customer_code: key.customerCode };
+  async listFlexStockPortfolio(dateInt: number, key?: { customerCode: string } | { clientId: string }) {
+    const filter: Doc = !key
+      ? { dateInt }
+      : 'clientId' in key
+        ? { dateInt, client_id: key.clientId }
+        : { dateInt, customer_code: key.customerCode };
     const docs = await this.col(FINSUPPORT_COLLECTIONS.flexStockPortfolio).find(filter).toArray();
     return docs.map((d) => ({
+      clientId: legacyString(d.client_id),
+      customerCode: legacyString(d.customer_code),
       symbol: String(d.symbol ?? ''),
       assetId: String(d.asset_id ?? ''),
       volume: legacyDecimal(d.volume),
@@ -371,12 +368,42 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     }));
   }
 
+  async listBetas() {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.beta)
+      .find({}, { projection: { ticker: 1, beta: 1 } })
+      .toArray();
+    return docs.map((d) => ({ ticker: String(d.ticker ?? ''), beta: legacyDecimalOrNull(d.beta) }));
+  }
+
+  async listCbFactorsByDate(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.cbFactors).find({ dateInt }).toArray();
+    return docs.map(toCbFactors);
+  }
+
   async listManualCbFactors(customerCode: string, dateInt: number) {
     const docs = await this.col(FINSUPPORT_COLLECTIONS.manualCbFactor)
       .find({ customerCode, sDateInt: { $lte: dateInt }, eDateInt: { $gte: dateInt } })
       .toArray();
     return docs.map((d) => ({ description: legacyString(d.description), amount: legacyDecimal(d.amount) }));
   }
+}
+
+function toCbFactors(d: Doc): LegacyCbFactors {
+  const details = (v: unknown) =>
+    (Array.isArray(v) ? (v as Doc[]) : []).map((x) => ({
+      description: legacyString(x.description ?? x.Description),
+      expenseCatgCode: legacyString(x.ExpenseCatgCode ?? x.expenseCatgCode),
+      amount: legacyDecimal(x.amount),
+    }));
+  return {
+    dateInt: legacyInt(d.dateInt),
+    clientId: legacyString(d.client_id),
+    customerCode: String(d.customer_code ?? ''),
+    phaiThu: legacyDecimal(d.phaiThu),
+    phaiTra: legacyDecimal(d.phaiTra),
+    phaiThuDetails: details(d.phaiThuDetails),
+    phaiTraDetails: details(d.phaiTraDetails),
+  };
 }
 
 function toContract(c: Doc): LegacyContract {

@@ -202,12 +202,16 @@ export interface FinsupportReadPort {
   /** UnitNAV CCQ TCGF gần nhất <= ngày (tcsc_fin_tcgf_nav, trường UnitNAV như finsupport đọc) */
   findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
   /** danh mục CK của khách lưu từ Bravo (tcam_qlts_bravo_stockportfolio) */
-  listBravoStockPortfolio(dateInt: number, customerCode: string): Promise<LegacyStockHolding[]>;
+  listBravoStockPortfolio(dateInt: number, customerCode?: string): Promise<LegacyStockHolding[]>;
   /** danh mục/tài sản của khách lưu từ Flex (tcam_qlts_flex_stockportfolio: asset_id CK/CB/OD/HC) */
   listFlexStockPortfolio(
     dateInt: number,
-    key: { customerCode: string } | { clientId: string },
+    key?: { customerCode: string } | { clientId: string },
   ): Promise<LegacyFlexAsset[]>;
+  /** beta cổ phiếu (tcsc_fiin_beta: ticker, beta) */
+  listBetas(): Promise<{ ticker: string; beta: DecimalString | null }[]>;
+  /** CB factors mọi khách tại ngày */
+  listCbFactorsByDate(dateInt: number): Promise<LegacyCbFactors[]>;
   /** khoản phải trả nhập tay còn hiệu lực tại ngày (tcam_qlts_manual_cbfactor) */
   listManualCbFactors(
     customerCode: string,
@@ -216,12 +220,15 @@ export interface FinsupportReadPort {
 }
 
 export interface LegacyStockHolding {
+  readonly customerCode: string;
   readonly itemCode: string;
   readonly itemName: string | null;
   readonly closeInventory: DecimalString;
   readonly closeUnitCost: DecimalString;
 }
 export interface LegacyFlexAsset {
+  readonly clientId: string | null;
+  readonly customerCode: string | null;
   readonly symbol: string;
   readonly assetId: string;
   readonly volume: DecimalString;
