@@ -25,7 +25,7 @@ export interface ReportHandler {
   /** PDF theo template riêng (vd báo cáo khách hàng có biểu đồ) */
   exportPdf?(result: ReportResult, ctx: ReportContext, opts: { browserPath?: string }): Promise<ExportedFile>;
   /** Word theo template riêng (docxtemplater) – bắt buộc khi definition.exports có 'docx' */
-  exportDocx?(result: ReportResult, ctx: ReportContext): Promise<ExportedFile>;
+  exportDocx?(result: ReportResult, ctx: ReportContext, opts: { browserPath?: string }): Promise<ExportedFile>;
 }
 
 export const REPORT_HANDLERS = Symbol('REPORT_HANDLERS');
