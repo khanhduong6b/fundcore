@@ -51,6 +51,7 @@ export const FINSUPPORT_COLLECTIONS = {
   stockTradingData: 'tcsc_stock_trading_data',
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
+  tcifAccountBalance: 'tcam_tcif_account_balances',
   tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
   tcgfNavManualInput: 'tcsc_fin_tcgf_nav_report_manualinputs',
   bravoStockPortfolio: 'tcam_qlts_bravo_stockportfolios',
@@ -332,6 +333,18 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       symbol: String(d.symbol ?? ''),
       branchLevel2: legacyString(d.BranchLevel2),
       index: legacyString(d.index),
+    }));
+  }
+
+  async listTcifAccountBalances(years: readonly number[], accounts: readonly string[]) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcifAccountBalance)
+      .find({ year: { $in: [...years] }, AccountNumber: { $in: [...accounts] } })
+      .toArray();
+    return docs.map((d) => ({
+      dateInt: legacyInt(d.dateInt),
+      accountNumber: String(d.AccountNumber ?? ''),
+      closingDebit: legacyDecimal(d.ClosingDebitAmount),
+      closingCredit: legacyDecimal(d.ClosingCreditAmount),
     }));
   }
 

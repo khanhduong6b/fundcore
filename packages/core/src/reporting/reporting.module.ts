@@ -67,6 +67,7 @@ import {
   TcifKqhdkdReport,
   TcifPerformanceReport,
   TcifReportIcReport,
+  TcifRoaRoaeReport,
   TcifSpotlightReport,
 } from './application/tcif/extra.reports';
 import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
@@ -107,6 +108,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcifInvestmentActivitiesReport,
   TcifAssetStructureReport,
   TcifPerformanceReport,
+  TcifRoaRoaeReport,
   TcifSpotlightReport,
   TcifReportIcReport,
   TcamDataCheckUploadsReport,

@@ -201,6 +201,18 @@ export interface FinsupportReadPort {
   ): Promise<{ symbol: string; branchLevel2: string | null; index: string | null }[]>;
   /** UnitNAV CCQ TCGF gần nhất <= ngày (tcsc_fin_tcgf_nav, trường UnitNAV như finsupport đọc) */
   findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
+  /** tcam_tcif_account_balances (job lưu Misa cân đối theo ngày cuối tháng) */
+  listTcifAccountBalances(
+    years: readonly number[],
+    accounts: readonly string[],
+  ): Promise<
+    {
+      readonly dateInt: number;
+      readonly accountNumber: string;
+      readonly closingDebit: DecimalString;
+      readonly closingCredit: DecimalString;
+    }[]
+  >;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(
