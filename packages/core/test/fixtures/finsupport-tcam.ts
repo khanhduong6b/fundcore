@@ -228,4 +228,14 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
   await db
     .collection(C.groupAccess)
     .insertOne({ name: 'Nhóm A', status: 'Active', staffs: [FIXTURE_USER_ID], customers: ['TK002'] });
+  // Pro.trade (Q11): giá đóng cửa, ngành/sàn, NAV CCQ TCGF
+  await db.collection(C.stockTradingData).insertOne({ dateInt: di('2026-09-30'), ticker: 'AAA', close: 12000 });
+  await db.collection(C.symbolBranch).insertMany([
+    { symbol: 'AAA', BranchLevel2: 'Ngân hàng', index: 'HNX' },
+    { symbol: 'BBB', BranchLevel2: 'Bất động sản', index: 'HOSE' },
+  ]);
+  await db.collection(C.tcgfNav).insertMany([
+    { dateInt: di('2026-09-29'), UnitNAV: 11000.456 },
+    { dateInt: di('2026-10-01'), UnitNAV: 99999 },
+  ]);
 }

@@ -45,6 +45,10 @@ export const FINSUPPORT_COLLECTIONS = {
   expenseCatgName: 'tcam_qldm_expense_catg_names',
   configReport: 'tcsc_fin_tcam_config_reports',
   dailyIndex: 'mdds_daily_index_datas',
+  xuatNhapTon: 'tcam_qlts_tong_hop_xuat_nhap_tons',
+  stockTradingData: 'tcsc_stock_trading_data',
+  symbolBranch: 'tcsc_symbol_branches',
+  tcgfNav: 'tcsc_fin_tcgf_navs',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -307,6 +311,39 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     const d = await this.col(FINSUPPORT_COLLECTIONS.configReport).findOne({ configName: WARNING_OVER_THRESHOLD });
     const list = Array.isArray(d?.config) ? (d.config as Doc[]) : [];
     return list.map((x) => ({ securityCode: String(x.securityCode ?? ''), threshold: legacyDecimal(x.threshold) }));
+  }
+
+  async listSavedXuatNhapTon(dateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.xuatNhapTon)
+      .find({ dateInt }, { projection: { _id: 0, createdAt: 0, updatedAt: 0 } })
+      .toArray();
+  }
+
+  async listClosePrices(dateInt: number, tickers: readonly string[]) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.stockTradingData)
+      .find({ dateInt, ticker: { $in: [...tickers] } }, { projection: { ticker: 1, close: 1 } })
+      .toArray();
+    return docs.map((d) => ({ ticker: String(d.ticker ?? ''), close: legacyDecimal(d.close) }));
+  }
+
+  async listSymbolBranches(symbols: readonly string[]) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.symbolBranch)
+      .find({ symbol: { $in: [...symbols] } })
+      .toArray();
+    return docs.map((d) => ({
+      symbol: String(d.symbol ?? ''),
+      branchLevel2: legacyString(d.BranchLevel2),
+      index: legacyString(d.index),
+    }));
+  }
+
+  async findTcgfUnitNav(dateIntLte: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.tcgfNav)
+      .find({ dateInt: { $lte: dateIntLte } })
+      .sort({ dateInt: -1 })
+      .limit(1)
+      .next();
+    return d ? legacyDecimalOrNull(d.UnitNAV) : null;
   }
 }
 

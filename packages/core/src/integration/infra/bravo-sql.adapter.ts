@@ -1,21 +1,48 @@
 import type { FundCode, IsoDate } from '@fundcore/contracts';
-import type sql from 'mssql';
-import { AdapterNotImplementedError, type BravoReadPort, type BravoVsdTrade, type SourceRecord } from '../domain/ports';
+import sql from 'mssql';
+import {
+  AdapterNotImplementedError,
+  type BravoReadPort,
+  type BravoReportName,
+  type BravoReportParams,
+  type BravoRow,
+  type BravoVsdTrade,
+  type SourceRecord,
+} from '../domain/ports';
 import { legacyDecimal, legacyString } from './legacy-values';
 
 export interface SqlQueryRunner {
   query(text: string, params: Record<string, string>): Promise<Record<string, unknown>[]>;
 }
 
-/** Runner thật dùng pool mssql. Chỉ chạy câu SELECT cố định trong adapter (read-only). */
+/**
+ * Các stored procedure báo cáo được phép gọi (chép nguyên câu lệnh finsupport). Đây là danh sách đóng:
+ * runner từ chối mọi câu lệnh khác SELECT hoặc không nằm trong danh sách này.
+ * Tham số có dạng YYYY-MM-DD được bind kiểu sql.Date.
+ */
+export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
+  TongHopNhapXuatTon: 'exec [dbo].[usp_Vcd_TongHopNhapXuatTon]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
+  TransactionListing:
+    'exec usp_Kct_TransactionListing @_DocDate1= @fromDate, @_DocDate2 = @toDate, @_DebitAccountList = @debitAccounts, @_CreditAccountList=@creditAccounts',
+  BangKeChungTuTD: 'exec [dbo].[usp_Vct_BangKeChungTuTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
+  TongHopNhapXuatTonTD: 'exec [dbo].[usp_Vcd_TongHopNhapXuatTonTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
+  SoChiTietCongNo: 'exec [usp_Kct_SoChiTietCongNo] @_DocDate1=@fromDate, @_DocDate2=@toDate, @_Account=@account',
+};
+const ALLOWED_EXEC = new Set(Object.values(BRAVO_REPORT_SQL));
+
+/** Runner thật dùng pool mssql. Chỉ chạy SELECT cố định hoặc stored procedure báo cáo trong danh sách cho phép. */
 export class MssqlRunner implements SqlQueryRunner {
   constructor(private readonly pool: sql.ConnectionPool) {}
   async query(text: string, params: Record<string, string>) {
-    if (!/^\s*select\b/i.test(text)) throw new Error('Bravo adapter chỉ cho phép SELECT');
+    if (!/^\s*select\b/i.test(text) && !ALLOWED_EXEC.has(text))
+      throw new Error('Bravo adapter chỉ cho phép SELECT hoặc stored procedure báo cáo đã duyệt');
     const req = this.pool.request();
-    for (const [k, v] of Object.entries(params)) req.input(k, v);
+    for (const [k, v] of Object.entries(params)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) req.input(k, sql.Date, new Date(`${v}T00:00:00Z`));
+      else req.input(k, v);
+    }
     const r = await req.query(text);
-    return r.recordset as Record<string, unknown>[];
+    return (r.recordset ?? []) as Record<string, unknown>[];
   }
 }
 
@@ -44,6 +71,12 @@ export class BravoSqlAdapter implements BravoReadPort {
       { branchCode: this.tcamBranchCode, fromDate: from, toDate: to },
     );
     return rows.map(toVsdTrade);
+  }
+
+  async runReport<N extends BravoReportName>(name: N, params: BravoReportParams[N]): Promise<BravoRow[]> {
+    const rows = await this.runner.query(BRAVO_REPORT_SQL[name], { ...params } as Record<string, string>);
+    // finsupport lọc IsGroup == false cho tổng hợp nhập xuất tồn
+    return name === 'TongHopNhapXuatTon' ? rows.filter((r) => r.IsGroup === false || r.IsGroup === 0) : rows;
   }
 
   async getCashFlows(_f: FundCode, _a: IsoDate, _b: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]> {

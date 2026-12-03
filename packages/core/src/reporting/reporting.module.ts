@@ -12,6 +12,7 @@ import {
   TcamNavsReport,
   TcamTwrReport,
 } from './application/tcam/portfolio.reports';
+import { TcamProTradeReport } from './application/tcam/pro-trade.report';
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamFeeService } from './application/tcam-fee.service';
 import { WorkingDays } from './application/working-days';
@@ -28,6 +29,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcamCashflowReport,
   TcamTotalTransValueReport,
   TcamPcrtReport,
+  TcamProTradeReport,
 ];
 
 @Module({

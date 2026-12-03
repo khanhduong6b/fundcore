@@ -30,7 +30,29 @@ export interface BravoReadPort {
   getFundCertificateTrades(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
   /** Kết quả GD CTCK trả về (view vB30VSD, lọc BranchCode TCAM) - nguồn báo cáo Thống kê GD theo CTCK */
   getVsdTrades(from: IsoDate, to: IsoDate): Promise<BravoVsdTrade[]>;
+  /**
+   * Chạy một stored procedure báo cáo Bravo trong danh sách cho phép (chỉ đọc, chép từ finsupport sqlserverService.js).
+   * Trả bản ghi thô (giá trị số còn là number của driver) – domain đổi sang Decimal qua legacyDecimal.
+   */
+  runReport<N extends BravoReportName>(name: N, params: BravoReportParams[N]): Promise<BravoRow[]>;
 }
+
+export type BravoRow = Readonly<Record<string, unknown>>;
+
+/** tham số các báo cáo Bravo (ngày ISO YYYY-MM-DD) */
+export interface BravoReportParams {
+  /** usp_Vcd_TongHopNhapXuatTon (TCAM, chỉ dòng IsGroup = false) */
+  TongHopNhapXuatTon: { fromDate: IsoDate; toDate: IsoDate };
+  /** usp_Kct_TransactionListing theo cặp TK nợ/có */
+  TransactionListing: { fromDate: IsoDate; toDate: IsoDate; debitAccounts: string; creditAccounts: string };
+  /** usp_Vct_BangKeChungTuTD */
+  BangKeChungTuTD: { fromDate: IsoDate; toDate: IsoDate };
+  /** usp_Vcd_TongHopNhapXuatTonTD */
+  TongHopNhapXuatTonTD: { fromDate: IsoDate; toDate: IsoDate };
+  /** usp_Kct_SoChiTietCongNo */
+  SoChiTietCongNo: { fromDate: IsoDate; toDate: IsoDate; account: string };
+}
+export type BravoReportName = keyof BravoReportParams;
 
 export interface BravoVsdTrade {
   readonly transDate: IsoDate | null;

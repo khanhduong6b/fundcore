@@ -191,6 +191,16 @@ export interface FinsupportReadPort {
   getAccessCustomerIds(email: string): Promise<string[]>;
   /** Ngưỡng cảnh báo tỷ trọng GD theo CTCK (tcsc_fin_tcam_config_report, WARNING_OVER_THRESHOLD) */
   getTransValueThresholds(): Promise<{ securityCode: string; threshold: DecimalString }[]>;
+  /** Tổng hợp nhập xuất tồn TCAM đã lưu theo ngày (tcam_qlts_tong_hop_xuat_nhap_ton) – bản ghi thô Bravo */
+  listSavedXuatNhapTon(dateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
+  /** giá đóng cửa (tcsc_stock_trading_data: ticker, close) */
+  listClosePrices(dateInt: number, tickers: readonly string[]): Promise<{ ticker: string; close: DecimalString }[]>;
+  /** ngành cấp 2 + sàn (tcsc_symbol_branch: symbol, BranchLevel2, index) */
+  listSymbolBranches(
+    symbols: readonly string[],
+  ): Promise<{ symbol: string; branchLevel2: string | null; index: string | null }[]>;
+  /** UnitNAV CCQ TCGF gần nhất <= ngày (tcsc_fin_tcgf_nav, trường UnitNAV như finsupport đọc) */
+  findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
 }
 
 export const FINSUPPORT_READ_PORT = Symbol('FINSUPPORT_READ_PORT');

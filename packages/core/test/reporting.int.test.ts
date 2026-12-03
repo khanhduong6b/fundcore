@@ -7,11 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type AuthUser,
   BRAVO_READ_PORT,
+  type BravoReportName,
   type BravoVsdTrade,
   FundcoreCoreModule,
   ReportingFacade,
   type ReportResult,
 } from '../src';
+import { BRAVO_TCAM_REPORTS } from './fixtures/bravo-tcam';
 import { seedFinsupportTcam } from './fixtures/finsupport-tcam';
 import { migrateUp } from './support/migrate';
 import { startReplSet } from './support/mongo';
@@ -62,7 +64,11 @@ beforeAll(async () => {
       securityCode: 'TCSC',
     },
   ];
-  const fakeBravo = { system: 'BRAVO', getVsdTrades: async () => trades };
+  const fakeBravo = {
+    system: 'BRAVO',
+    getVsdTrades: async () => trades,
+    runReport: async (name: BravoReportName) => BRAVO_TCAM_REPORTS[name],
+  };
   const mod = await Test.createTestingModule({ imports: [FundcoreCoreModule.forRoot()] })
     .overrideProvider(BRAVO_READ_PORT)
     .useValue(fakeBravo)
@@ -221,6 +227,54 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     expect(ws?.getCell('F9').value).toBe(1);
     expect([ws?.getCell('B12').value, ws?.getCell('B13').value]).toEqual([1, 3]);
     expect(ws?.getCell('A1').value).toBe('Kỳ báo cáo từ 01/01/2026 đến 30/09/2026');
+  });
+
+  it('Q11 Pro.trade: giá TT, lãi/lỗ chưa/đã thực hiện, cổ tức, mã đã bán hết + Excel template', async () => {
+    const r = await reports.run('tcam.pro-trade', { date: '2026-09-30' }, admin, { today });
+    const rows = rowsOf(r, 'portfolio');
+    expect(rows.map((x) => x.symbol)).toEqual(['AAA', 'BBB', 'TCGF', 'TOTAL']);
+    expect(rows[0]).toMatchObject({
+      marketPrice: '12000',
+      unrealized: '1400000',
+      realized: '130000',
+      deliveryAmount: '1100000',
+      index: 'HNX',
+    });
+    expect(rows[1]).toMatchObject({ realized: '300000', index: 'HOSE', closeInventory: '0' });
+    expect(rows[2]).toMatchObject({
+      marketPrice: '11000.46',
+      closeUnitCost: '10500.56',
+      unrealized: '49990',
+      deliveryAmount: null,
+    });
+    expect(rows[3]).toMatchObject({
+      unrealized: '1449990',
+      realized: '430000',
+      accumulated: '1879990',
+      deliveryAmount: '1100000',
+    });
+    expect(r.warnings.length).toBe(1);
+    const months = rowsOf(r, 'realized');
+    expect(months).toHaveLength(10);
+    expect(months[0]).toEqual({ month: '2026-01-31', realized: '10' });
+    expect(months[8]).toEqual({ month: '2026-09-30', realized: '430000' });
+    expect(months[9]).toEqual({ month: 'Accumulated P&L', realized: '90' });
+    expect((await reports.run('tcam.pro-trade', { date: '2026-09-30' }, stranger, { today })).tables).toHaveLength(0);
+    const f = await reports.export('tcam.pro-trade', 'xlsx', { date: '2026-09-30' }, admin, { today });
+    expect(f.filename).toBe('TCAM.Pro.Trade - Daily Report Sep 30 2026.xlsx');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(f.body as unknown as ArrayBuffer);
+    const ws = wb.getWorksheet('Sep 30, 2026');
+    expect(ws?.getCell('A2').value).toBe('As at Sep 30, 2026');
+    expect([ws?.getCell('A6').value, ws?.getCell('N6').value, ws?.getCell('O6').value]).toEqual([
+      'AAA',
+      12000,
+      1400000,
+    ]);
+    expect([ws?.getCell('A9').value, ws?.getCell('Q9').value]).toEqual(['TOTAL', 1879990]);
+    expect(ws?.getCell('P12').value).toBe('Realized P&L'); // nhãn template bị đẩy xuống
+    expect(ws?.getCell('P13').value).toBe(10);
+    expect([ws?.getCell('O22').value, ws?.getCell('P22').value]).toEqual(['Accumulated P&L', 90]);
   });
 
   const browser = [
