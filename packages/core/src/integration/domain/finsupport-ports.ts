@@ -294,6 +294,10 @@ export interface FinsupportReadPort {
   } | null>;
   /** tcam_qlts_contracts findOne({customer_code, docNo}) – product_type (PL5 ngân hàng lưu ký) */
   findTcamContractProductType(customerCode: string, docNo: string): Promise<string | null>;
+  /** tcam_sotonghoptaikhoans theo năm (+ tháng) – C2 OPEX (bản ghi thô: CrspAccount, DebitAmount, CreditAmount, month…) */
+  listTcamSoTongHopTaiKhoan(year: number, month?: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcam_bangkechungtus năm/tháng, TK nợ hoặc có đầu 6 – C2 OPEX theo phòng (Amount, DeptCode, ExpenseCatgCode) */
+  listTcamBangKeOpex(year: number, month: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** tcam_qlts_tcgf_ctv_settings findOne({}) */
   getTcgfCtvSetting(): Promise<Readonly<Record<string, unknown>> | null>;
   /** tcam_qlts_tcgf_ctv_fee_datas / _details đã chốt (isLatest) của tháng */

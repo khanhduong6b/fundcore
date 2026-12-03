@@ -20,7 +20,6 @@ import {
   TcamKqhdkdBalanceReport,
   TcamKsnbReport,
   TcamNavReportCfoReport,
-  TcamOpexReport,
   TcamQtrrReport,
   TcamReportIcReport,
 } from './application/tcam/cfo.reports';
@@ -31,6 +30,7 @@ import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './app
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
 import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customers.report';
+import { TcamOpexReport } from './application/tcam/opex.report';
 import { TcamCustomerOverviewReport, TcamNavByMonthReport } from './application/tcam/overview.reports';
 import { TcamPcrtReport } from './application/tcam/pcrt.report';
 import { TcamPeriodCloseStatusReport } from './application/tcam/period-close.report';
@@ -69,6 +69,7 @@ import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 import { TCAM_CUSTODIAN_MODEL, TcamCustodianNameSchema } from './infra/schemas/tcam-custodian-name.schema';
+import { TCAM_OPEX_DEPT_MODEL, TcamOpexDeptSettingSchema } from './infra/schemas/tcam-opex-dept-setting.schema';
 import { TCGF_CTV_DEFAULT_MODEL, TcgfCtvDefaultSettingSchema } from './infra/schemas/tcgf-ctv-default-setting.schema';
 import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
 import {
@@ -154,6 +155,7 @@ export const REPORT_HANDLER_CLASSES = [
       { name: TCIF_PERF_BASELINE_MODEL, schema: TcifPerformanceBaselineSchema },
       { name: TCGF_CTV_DEFAULT_MODEL, schema: TcgfCtvDefaultSettingSchema },
       { name: TCAM_CUSTODIAN_MODEL, schema: TcamCustodianNameSchema },
+      { name: TCAM_OPEX_DEPT_MODEL, schema: TcamOpexDeptSettingSchema },
     ]),
     IntegrationModule,
     ReferenceModule,

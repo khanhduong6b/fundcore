@@ -55,6 +55,8 @@ export const FINSUPPORT_COLLECTIONS = {
   fiinTradingData: 'tcsc_fiin_trading_datas',
   tcgfDanhMuc: 'tcgf_danh_mucs',
   contract: 'tcam_qlts_contracts',
+  soTongHopTaiKhoan: 'tcam_sotonghoptaikhoans',
+  tcamBangKeChungTu: 'tcam_bangkechungtus',
   tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
   tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
   tcgfInvestorCcqTrans: 'tcsc_fin_tcgf_investorccqtrans',
@@ -525,6 +527,21 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       { projection: { product_type: 1 } },
     );
     return d ? legacyString(d.product_type) : null;
+  }
+
+  async listTcamSoTongHopTaiKhoan(year: number, month?: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.soTongHopTaiKhoan)
+      .find(month === undefined ? { year } : { year, month }, { projection: { _id: 0 } })
+      .toArray();
+  }
+
+  async listTcamBangKeOpex(year: number, month: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcamBangKeChungTu)
+      .find(
+        { year, month, $or: [{ DebitAccount: { $regex: '^6' } }, { CreditAccount: { $regex: '^6' } }] },
+        { projection: { _id: 0, Amount: 1, DeptCode: 1, ExpenseCatgCode: 1 } },
+      )
+      .toArray();
   }
 
   async getTcgfCtvSetting() {

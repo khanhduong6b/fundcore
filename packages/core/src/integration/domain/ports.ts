@@ -69,6 +69,8 @@ export interface BravoReportParams {
   CanDoiTaiKhoanTCGF: { fromDate: IsoDate; toDate: IsoDate };
   /** TCGF BranchCode E01 – xuất nhập tồn */
   TongHopNhapXuatTonTCGF: { fromDate: IsoDate; toDate: IsoDate };
+  /** = getExpenseCatg: SELECT Code, Name FROM B20ExpenseCatg (C2 OPEX tên khoản mục) */
+  ExpenseCatgList: Record<string, never>;
   /** SELECT B30FundCertificatesTrading (TCGF NĐT CCQ) – CreatedAt window ISO datetime */
   InvestorCcqTrans: { fromDateTime: string; toDateTimeExclusive: string };
   /** = crawlTongHopXuatNhapTonTCGF: cùng proc E01 nhưng KHÔNG lọc IsGroup (finsupport trả recordset nguyên) */

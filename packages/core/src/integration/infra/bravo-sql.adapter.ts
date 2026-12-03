@@ -48,6 +48,7 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
     "exec usp_Vcd_TongHopNhapXuatTon @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_branchCode = 'E01'",
   LaiLoCoTucTCGF:
     "SELECT * FROM B30AccDoc where Loaicp = 2 and DocCode = 'TD' and BranchCode = 'E01' and DocDate >= @fromDate and DocDate <= @toDate",
+  ExpenseCatgList: 'SELECT Code, Name FROM B20ExpenseCatg',
   InvestorCcqTrans: `select *, CAST(CONVERT(char(8), TransDate, 112) AS INT) dateInt,
       CAST(CONVERT(char(8), CreatedAt, 112) AS INT) bravoCreatedAtDateInt
       from B30FundCertificatesTrading bfct

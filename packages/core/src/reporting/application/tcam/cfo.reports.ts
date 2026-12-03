@@ -43,54 +43,6 @@ export class TcamEkycEsignReport implements ReportHandler {
   }
 }
 
-/** C2 – OPEX (Bravo CanDoi / BangKe – khung chi phí). */
-@Injectable()
-export class TcamOpexReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcam.opex',
-    code: 'C2',
-    fund: 'TCAM',
-    title: 'TCAM – OPEX',
-    description: 'Port opex (rút gọn): Bravo CanDoiTaiKhoan khoảng ngày.',
-    legacyRoutes: ['GET /cfo/tcam/opex-report'],
-    params: [{ ...P_FROM, required: true }, P_TO],
-    exports: ['xlsx'],
-    sources: ['BRAVO'],
-  };
-  constructor(@Inject(BRAVO_READ_PORT) private readonly bravo: BravoReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const to = parseDate(params.toDate, 'Đến ngày', ctx.clock.today);
-    const from = parseDate(params.fromDate, 'Từ ngày');
-    const rows = await this.bravo.runReport('CanDoiTaiKhoanTCAM', { fromDate: from.iso, toDate: to.iso });
-    return result(
-      this.definition,
-      { fromDate: from.iso, toDate: to.iso },
-      [
-        {
-          key: 'opex',
-          title: `OPEX nguồn cân đối ${from.iso}→${to.iso}`,
-          columns: [
-            col('account', 'TK'),
-            col('name', 'Tên'),
-            col('debit', 'Nợ', 'decimal', 0),
-            col('credit', 'Có', 'decimal', 0),
-          ],
-          rows: rows
-            .filter((r) => String(r.Account ?? '').startsWith('6') || String(r.Account ?? '').startsWith('8'))
-            .slice(0, 500)
-            .map((r) => ({
-              account: String(r.Account ?? ''),
-              name: String(r.AccountName ?? ''),
-              debit: String(r.DebitBal2 ?? r.ClosingDebitAmount ?? '0'),
-              credit: String(r.CreditBal2 ?? r.ClosingCreditAmount ?? '0'),
-            })),
-        },
-      ],
-      { notes: ['Phân bổ theo phòng/tháng finsupport chưa port đủ'] },
-    );
-  }
-}
-
 /** C3 – NAV report setting/confirm (đọc nav reports). */
 @Injectable()
 export class TcamNavReportCfoReport implements ReportHandler {
