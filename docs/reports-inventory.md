@@ -181,6 +181,11 @@ So sánh bỏ qua định dạng (khoảng trắng, nháy, chấm phẩy, dấu 
 - **Pro-trade TCGF** (`buildTcgfProTradeSnapshot`): `cashIn` = doanh thu bán đã thực hiện trong tháng (`danhmucSellMonth.doanhThuSell`), không lấy `DeliveryAmount` (main).
 - **`branch`**: Q13 `getPorfolioStock` đã có ngành. Q12 `getPortfolioStockByCustomer` thêm cột Ngành (BranchLevel2). **Khác biệt có chủ ý:** main viết `find(item => item.symbol = itemCode)` (phép gán) → luôn lấy bản ghi đầu và ghi đè `symbol`; fundcore tra đúng theo mã.
 
-### Còn xử lý
+### Đợt 3: TCIF BCTC `getData` (F2 – báo cáo hoạt động đầu tư)
 
-- TCIF BCTC `getData`: main tái cấu trúc lớn → cần rà riêng từng chỉ tiêu (chưa đổi).
+- Đợt tái cấu trúc lớn (`getBalanceValue`/`getJournalValue`/`assignJournalValues`/`sumReportValues`, bảng `cdtsCloseAssignments`, `otherRateConfigs`) có ở **cả hai** nhánh, giống hệt nhau (so `diff -w`). fundcore đã port theo bản này; đã rà lại từng chỉ tiêu: CĐTS D1–D29, KQHĐ D1–D33 (D26 kỳ trước = số dư đầu kỳ 411/421 của CanDoi kỳ trước, lũy kế = D27 bản lưu T12 năm trước; D32/D33 chỉ báo cáo năm), tài sản khác, chỉ tiêu I/II (mẫu số 12/4/1, I9 vòng quay = VSD-BH/VSD-MH, II7 = D31 / (41111/10000)) → **khớp, không phải sửa code**; thêm test năm (D8–D11, D19/D20, D22–D24, D32/D33, I10, II7).
+- Khác nhau giữa hai nhánh chỉ có 2 chỗ, đều là thay đổi **chỉ có trên `tcam`** (main giữ nguyên như gốc) → theo quy tắc giữ `tcam`, fundcore đã làm vậy:
+  - ngày làm việc cuối kỳ: `HolidayController.getListBusDate` (lịch nghỉ nội bộ) thay cho `FlexService.getListBusDateNew` → fundcore `WorkingDays.recentOnOrBefore`;
+  - giá đóng cửa: `StockTradingData` (`close ?? open`) thay cho `FlexService.getClosePriceBySymbols` → fundcore `listClosePrices`.
+- **Khác biệt có chủ ý (giữ nguyên):** thiếu giá một mã → finsupport ra `NaN` cho cả tổng danh mục; fundcore tính 0 và cảnh báo "Thiếu giá". Không có giá ngày nào → finsupport đọc Redis `fin_PRICELIST`; fundcore không dùng Redis, cảnh báo và để trống.
+- Nhánh `tcam` có ghi chú "04/11/2025: số tháng 1/2023. Fixed cứng Giá trị tài sản ròng đầu kỳ" ở đầu `getData` nhưng **không có code tương ứng** trong hàm → không port.
