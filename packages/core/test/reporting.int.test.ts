@@ -196,6 +196,33 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     expect(wb.getWorksheet('Detail')?.getCell('F5').value).toBe(100000000);
   });
 
+  it('Q10 PCRT: số KH đầu/cuối kỳ, tăng/giảm, GD > 400 triệu + Excel template', async () => {
+    const params = { fromDate: '2026-01-01', toDate: '2026-09-30', strValue: '3' };
+    const r = await reports.run('tcam.pcrt', params, admin, { today });
+    const total = rowsOf(r, 'summary').find((x) => x.label === 'TOTAL');
+    expect(total).toMatchObject({ pre: 1, increase: 2, decrease: 1, curr: 2, ratio: '1' });
+    expect(rowsOf(r, 'summary')[5]).toMatchObject({ pre: 1, curr: 2 }); // tổ chức nước ngoài
+    expect(rowsOf(r, 'increase').map((x) => x.docNo)).toEqual(['HD001', 'HD002B']);
+    expect(rowsOf(r, 'decrease').map((x) => x.docNo)).toEqual(['HD002A']);
+    expect(rowsOf(r, 'other').map((x) => x.value)).toEqual([1, 3]);
+    const denied = await reports.run('tcam.pcrt', params, stranger, { today });
+    expect(denied.tables).toHaveLength(0);
+    const f = await reports.export('tcam.pcrt', 'xlsx', params, admin, { today });
+    expect(f.filename).toBe('20260101_20260930 BC QLDM_PCRT.xlsx');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(f.body as unknown as ArrayBuffer);
+    const ws = wb.getWorksheet('BC QLDM_PCRT');
+    expect([
+      ws?.getCell('B10').value,
+      ws?.getCell('C10').value,
+      ws?.getCell('D10').value,
+      ws?.getCell('E10').value,
+    ]).toEqual([1, 2, 1, 2]);
+    expect(ws?.getCell('F9').value).toBe(1);
+    expect([ws?.getCell('B12').value, ws?.getCell('B13').value]).toEqual([1, 3]);
+    expect(ws?.getCell('A1').value).toBe('Kỳ báo cáo từ 01/01/2026 đến 30/09/2026');
+  });
+
   const browser = [
     '/usr/bin/google-chrome',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',

@@ -129,6 +129,21 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     return docs.map(toCashFlow);
   }
 
+  async listCashFlowsInRange(q: {
+    fromDateInt: number;
+    toDateInt: number;
+    expenseCodes: readonly string[];
+    excludeCustomerCodes?: readonly string[];
+  }): Promise<LegacyCashFlow[]> {
+    const filter: Doc = {
+      dateInt: { $gte: q.fromDateInt, $lte: q.toDateInt },
+      expense_code: { $in: [...q.expenseCodes] },
+    };
+    if (q.excludeCustomerCodes?.length) filter.customer_code = { $nin: [...q.excludeCustomerCodes] };
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.cashflow).find(filter).toArray();
+    return docs.map(toCashFlow);
+  }
+
   async listCashFlowsV2(q: CashFlowV2Query) {
     const filter: Doc = {};
     if (q.fromDateInt !== undefined || q.toDateInt !== undefined) {
@@ -298,6 +313,7 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
 function toContract(c: Doc): LegacyContract {
   return {
     depositAccountCode: legacyString(c.depositAccountCode),
+    customerCode: legacyString(c.customer_code),
     customerId: legacyString(c.customerId),
     docNo: legacyString(c.docNo),
     productType: legacyString(c.product_type),

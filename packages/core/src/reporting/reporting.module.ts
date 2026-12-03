@@ -4,6 +4,7 @@ import { ReferenceModule } from '../reference';
 import { REPORT_HANDLERS, type ReportHandler } from './application/report-handler';
 import { ReportingFacade } from './application/reporting.facade';
 import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './application/tcam/fees.reports';
+import { TcamPcrtReport } from './application/tcam/pcrt.report';
 import {
   TcamCashflowReport,
   TcamCurrentCapitalReport,
@@ -26,6 +27,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcamCurrentCapitalReport,
   TcamCashflowReport,
   TcamTotalTransValueReport,
+  TcamPcrtReport,
 ];
 
 @Module({

@@ -11,6 +11,8 @@ export type LegacyInstant = string | null;
 
 export interface LegacyContract {
   readonly depositAccountCode: string | null;
+  /** customer_code lưu trong phần tử listContracts (nếu có; finsupport PCRT đọc trường này) */
+  readonly customerCode?: string | null;
   readonly customerId: string | null;
   readonly docNo: string | null;
   readonly productType: string | null;
@@ -161,6 +163,13 @@ export interface FinsupportReadPort {
     expenseCodes?: readonly string[];
     /** mặc định dateInt giảm dần (calculateFees); 'natural' = thứ tự lưu như find() không sort của finsupport */
     order?: 'desc' | 'natural';
+  }): Promise<LegacyCashFlow[]>;
+  /** dòng tiền mọi khách trong khoảng ngày (PCRT, giao dịch > 400 triệu) */
+  listCashFlowsInRange(q: {
+    fromDateInt: number;
+    toDateInt: number;
+    expenseCodes: readonly string[];
+    excludeCustomerCodes?: readonly string[];
   }): Promise<LegacyCashFlow[]>;
   listCashFlowsV2(q: CashFlowV2Query): Promise<{ rows: LegacyCashFlow[]; total: number }>;
   cashFlowFilterOptions(): Promise<{
