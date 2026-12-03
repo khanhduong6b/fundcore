@@ -67,11 +67,11 @@ import {
   TcifKqhdkdReport,
   TcifReportIcReport,
   TcifRoaRoaeReport,
-  TcifSpotlightReport,
 } from './application/tcif/extra.reports';
 import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
 import { TcifPerformanceLuyKeReport, TcifPerformanceReport } from './application/tcif/performance.report';
 import { TcifProTradeService } from './application/tcif/pro-trade.service';
+import { TcifIncomeStatementSpotlightReport, TcifSpotlightReport } from './application/tcif/spotlight.report';
 import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report';
 import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
@@ -117,6 +117,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcifPerformanceLuyKeReport,
   TcifRoaRoaeReport,
   TcifSpotlightReport,
+  TcifIncomeStatementSpotlightReport,
   TcifReportIcReport,
   TcamDataCheckUploadsReport,
   TcgfNavDailyReport,

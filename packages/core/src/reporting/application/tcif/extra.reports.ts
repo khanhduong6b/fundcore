@@ -237,44 +237,6 @@ export class TcifInvestmentActivitiesReport implements ReportHandler {
 }
 
 // Concrete injectable classes (Nest needs named classes)
-@Injectable()
-export class TcifSpotlightReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcif.spotlight',
-    code: 'F6',
-    fund: 'TCIF',
-    title: 'TCIF – Investment / Income spotlight',
-    description: 'Port spotlight (rút gọn): Misa CanDoiTaiKhoan.',
-    legacyRoutes: ['GET /tcif/report/investment-spotlight', 'GET /tcif/report/income-statement-spotlight'],
-    params: [P_DATE],
-    exports: ['xlsx'],
-    sources: ['MISA'],
-  };
-  constructor(@Inject(MISA_READ_PORT) private readonly misa: MisaReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const date = parseDate(params.date, 'Ngày', ctx.clock.today);
-    const rows = await this.misa.runReport('CanDoiTaiKhoan', { fromDate: date.iso, toDate: date.iso });
-    return result(this.definition, { date: date.iso }, [
-      {
-        key: 'spotlight',
-        title: `Spotlight ${date.iso}`,
-        columns: [
-          col('account', 'TK'),
-          col('name', 'Tên'),
-          col('debit', 'Nợ', 'decimal', 0),
-          col('credit', 'Có', 'decimal', 0),
-        ],
-        rows: rows.slice(0, 300).map((r) => ({
-          account: String(r.AccountNumber ?? r.Account ?? ''),
-          name: String(r.AccountName ?? ''),
-          debit: String(r.DebitAmount ?? r.DebitBal2 ?? '0'),
-          credit: String(r.CreditAmount ?? r.CreditBal2 ?? '0'),
-        })),
-      },
-    ]);
-  }
-}
-
 /** F7 – BC KQKD gửi IC (không email; xuất bảng nguồn). */
 @Injectable()
 export class TcifReportIcReport implements ReportHandler {
