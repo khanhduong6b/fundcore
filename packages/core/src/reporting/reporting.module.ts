@@ -20,7 +20,6 @@ import {
   TcamKqhdkdBalanceReport,
   TcamKsnbReport,
   TcamQtrrReport,
-  TcamReportIcReport,
 } from './application/tcam/cfo.reports';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDataCheckUploadsReport } from './application/tcam/data-check.report';
@@ -44,6 +43,7 @@ import {
   TcamTwrReport,
 } from './application/tcam/portfolio.reports';
 import { TcamProTradeReport } from './application/tcam/pro-trade.report';
+import { TcamReportIcReport } from './application/tcam/report-ic.report';
 import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report';
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamXntReport } from './application/tcam/xnt.report';
@@ -70,6 +70,7 @@ import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 import { TCAM_CUSTODIAN_MODEL, TcamCustodianNameSchema } from './infra/schemas/tcam-custodian-name.schema';
+import { TCAM_IC_SETTING_MODEL, TcamIcReportSettingSchema } from './infra/schemas/tcam-ic-report-setting.schema';
 import {
   TCAM_NAV_REPORT_SETTING_MODEL,
   TCAM_NAV_REPORT_SNAPSHOT_MODEL,
@@ -163,6 +164,7 @@ export const REPORT_HANDLER_CLASSES = [
       { name: TCGF_CTV_DEFAULT_MODEL, schema: TcgfCtvDefaultSettingSchema },
       { name: TCAM_CUSTODIAN_MODEL, schema: TcamCustodianNameSchema },
       { name: TCAM_OPEX_DEPT_MODEL, schema: TcamOpexDeptSettingSchema },
+      { name: TCAM_IC_SETTING_MODEL, schema: TcamIcReportSettingSchema },
       { name: TCAM_NAV_REPORT_SETTING_MODEL, schema: TcamNavReportSettingSchema },
       { name: TCAM_NAV_REPORT_SNAPSHOT_MODEL, schema: TcamNavReportSnapshotSchema },
     ]),

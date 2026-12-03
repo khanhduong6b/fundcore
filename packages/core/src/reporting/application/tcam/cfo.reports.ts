@@ -43,45 +43,6 @@ export class TcamEkycEsignReport implements ReportHandler {
   }
 }
 
-/** C4 – BC KQKD gửi IC (không email). */
-@Injectable()
-export class TcamReportIcReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcam.report-ic',
-    code: 'C4',
-    fund: 'TCAM',
-    title: 'TCAM – BC KQKD gửi IC',
-    description: 'Port report-ic (không email/PDF): CanDoiTaiKhoan kỳ.',
-    legacyRoutes: ['GET /cfo/tcam/report-ic'],
-    params: [{ ...P_FROM, required: true }, P_TO],
-    exports: ['xlsx'],
-    sources: ['BRAVO'],
-  };
-  constructor(@Inject(BRAVO_READ_PORT) private readonly bravo: BravoReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const to = parseDate(params.toDate, 'Đến ngày', ctx.clock.today);
-    const from = parseDate(params.fromDate, 'Từ ngày');
-    const rows = await this.bravo.runReport('CanDoiTaiKhoanTCAM', { fromDate: from.iso, toDate: to.iso });
-    return result(
-      this.definition,
-      { fromDate: from.iso, toDate: to.iso },
-      [
-        {
-          key: 'ic',
-          title: 'Nguồn IC',
-          columns: [col('account', 'TK'), col('debit', 'Nợ', 'decimal', 0), col('credit', 'Có', 'decimal', 0)],
-          rows: rows.slice(0, 400).map((r) => ({
-            account: String(r.Account ?? ''),
-            debit: String(r.DebitBal2 ?? '0'),
-            credit: String(r.CreditBal2 ?? '0'),
-          })),
-        },
-      ],
-      { notes: ['PDF + email ngoài phạm vi'] },
-    );
-  }
-}
-
 /** C5 – BC QTRR (khung Word template chưa port). */
 @Injectable()
 export class TcamQtrrReport implements ReportHandler {

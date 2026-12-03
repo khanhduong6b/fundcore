@@ -298,6 +298,8 @@ export interface FinsupportReadPort {
   listTcamSoTongHopTaiKhoan(year: number, month?: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** tcam_bangkechungtus năm/tháng, TK nợ hoặc có đầu 6 – C2 OPEX theo phòng (Amount, DeptCode, ExpenseCatgCode) */
   listTcamBangKeOpex(year: number, month: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** = getTcgfTaiSanRongSeries: tcsc_fin_tcgf_candoiketoans {year, month 1..toMonth} → TaiSanRongCuaQuy (thô) */
+  listTcgfTaiSanRong(year: number, toMonth: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** tcam_qlts_tcgf_ctv_settings findOne({}) */
   getTcgfCtvSetting(): Promise<Readonly<Record<string, unknown>> | null>;
   /** tcam_qlts_tcgf_ctv_fee_datas / _details đã chốt (isLatest) của tháng */
