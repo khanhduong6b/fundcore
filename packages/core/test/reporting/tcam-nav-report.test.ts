@@ -15,7 +15,7 @@ const bal = [
 ];
 
 describe('C3 NAV report', () => {
-  it('nhập tay: bản mới nhất ≤ ngày; phiTuVan null → dùng TK 1324', () => {
+  it('nhập tay (finsupport main): bản mới nhất ≤ ngày; phiTuVan trống → 0, không lấy TK 1324', () => {
     const list = [
       { dateInt: 20261101, phaiThuPhaiTraKhac: '5', phiTuVan: null, reasonR17: 'a', reasonR14: '' },
       { dateInt: 20261120, phaiThuPhaiTraKhac: '7', phiTuVan: '3', reasonR17: 'b', reasonR14: 'c' },
@@ -24,7 +24,7 @@ describe('C3 NAV report', () => {
     const m = resolveNavManual(list, 20261125);
     expect(m.manualR17.toFixed()).toBe('7');
     expect(m.manualR14?.toFixed()).toBe('3');
-    expect(resolveNavManual(list, 20261110).manualR14).toBeNull();
+    expect(resolveNavManual(list, 20261110).manualR14?.toFixed()).toBe('0');
     expect(resolveNavManual([], 20261110).manualR17.toFixed()).toBe('0');
   });
   it('dòng + tổng + % làm tròn 2 số', () => {
@@ -54,7 +54,12 @@ describe('C3 NAV report', () => {
       },
     });
     const svc = new TcamNavReportService(
-      { runReport: async () => bal } as never,
+      {
+        runReport: async (name: string) => {
+          expect(name).toBe('CanDoiTaiKhoanTCAMLevel9');
+          return bal;
+        },
+      } as never,
       { compute: async () => ({ totals: { closeAmount: new Decimal(0), unrealized: new Decimal(0) } }) } as never,
       model(() => null) as never,
       model(() => snap) as never,
@@ -64,7 +69,7 @@ describe('C3 NAV report', () => {
     expect(await svc.get(20261130, viewer)).toMatchObject({ lines: [], finVerified: false, canConfirm: false });
     const live = await svc.get(20261130, fin);
     expect(live.canConfirm).toBe(true);
-    expect(live.lines.find((l) => l.key === 'R1')?.value).toBe('465');
+    expect(live.lines.find((l) => l.key === 'R1')?.value).toBe('456'); // R14 = 0 (main), không cộng TK 1324 = 9
     await svc.confirm(20261130, 'f@x');
     const after = await svc.get(20261130, viewer);
     expect(after.finVerified).toBe(true);

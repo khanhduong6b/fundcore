@@ -47,8 +47,8 @@ export class TcamNavReportService {
   async build(dateInt: number): Promise<NavReportLineStored[]> {
     const date = BusinessDate.fromDateInt(dateInt);
     const [balance, pt, list] = await Promise.all([
-      // finsupport gọi crawlBangCanDoiTaiKhoanTCAM(date, date, 9) nhưng hàm bỏ tham số 3 → AccountLevel 5
-      this.bravo.runReport('CanDoiTaiKhoanTCAM', { fromDate: date.iso, toDate: date.iso }),
+      // finsupport main: crawlBangCanDoiTaiKhoanTCAM(date, date, 9) dùng AccountLevel 9 (nhánh tcam bỏ tham số → 5)
+      this.bravo.runReport('CanDoiTaiKhoanTCAMLevel9', { fromDate: date.iso, toDate: date.iso }),
       this.proTrade.compute(date),
       this.settings.find({ dateInt: { $lte: dateInt } }).lean(),
     ]);
@@ -71,19 +71,29 @@ export class TcamNavReportService {
   async get(dateInt: number, user: AuthUser | null): Promise<NavReportView> {
     const fin = isNavReportFinUser(user);
     const snap = await this.snapshots.findOne({ dateInt }).lean();
-    if (snap?.lines?.length)
+    if (snap?.lines?.length) {
+      // main: lý do lấy theo cấu hình hiện hành khi đọc bản đã xác nhận
+      const latest = await this.settings
+        .findOne({ dateInt: { $lte: dateInt } })
+        .sort({ dateInt: -1 })
+        .lean();
+      const reason = latest?.reasonR17 || latest?.reasonR14 || '';
+      const lines = reason
+        ? snap.lines.map((l) => (l.key === 'R14' || l.key === 'R17' ? { ...l, editReason: reason } : l))
+        : snap.lines;
       return {
         dateInt,
-        lines: snap.lines,
+        lines,
         finVerified: true,
         canConfirm: fin,
         confirmedAt: snap.confirmedAt.toISOString(),
       };
+    }
     if (!fin) return { dateInt, lines: [], finVerified: false, canConfirm: false, confirmedAt: null };
     return { dateInt, lines: await this.build(dateInt), finVerified: false, canConfirm: true, confirmedAt: null };
   }
 
-  /** = saveSettingReportNAV (fundcore storage). Lý do dòng còn lại kế thừa bản trước nếu tạo mới. */
+  /** = saveSettingReportNAV (finsupport main): một lý do chung cho R14/R17; trống thì giữ lý do đã lưu cùng ngày, không kế thừa ngày trước. */
   async saveSetting(input: {
     dateInt: number;
     phaiThuPhaiTraKhac?: string | number | null;
@@ -98,12 +108,7 @@ export class TcamNavReportService {
     };
     const reason = (input.reason ?? '').toString().trim();
     const existing = await this.settings.findOne({ dateInt: input.dateInt }).lean();
-    const prev =
-      existing ??
-      (await this.settings
-        .findOne({ dateInt: { $lt: input.dateInt } })
-        .sort({ dateInt: -1 })
-        .lean());
+    const keep = existing?.reasonR17 || existing?.reasonR14 || '';
     await this.settings.updateOne(
       { dateInt: input.dateInt },
       {
@@ -111,8 +116,8 @@ export class TcamNavReportService {
           dateInt: input.dateInt,
           phaiThuPhaiTraKhac: toDec(input.phaiThuPhaiTraKhac),
           phiTuVan: toDec(input.phiTuVan),
-          reasonR17: input.rowKey === 'R17' ? reason : prev?.reasonR17 || '',
-          reasonR14: input.rowKey === 'R14' ? reason : prev?.reasonR14 || '',
+          reasonR17: reason || keep,
+          reasonR14: reason || keep,
           updatedBy: input.email,
           updatedAt: new Date(),
         },

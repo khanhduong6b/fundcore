@@ -41,8 +41,11 @@ const toTotals = (t: Doc): CcqMonthTotals => ({
   slndtTong: num(t.slndtTong),
 });
 
-/** = normalizeLegacyCcqMonth */
-export function normalizeLegacyCcqMonth(m: Doc | null | undefined): CcqMonth {
+/**
+ * ccqMonth của getDataMonthReportTCFG. finsupport main (6da2943) đã BỎ chuẩn hoá đại lý dạng cũ (trả nguyên ccqMonth):
+ * bản ghi dạng cũ (trường phẳng) → totals từ m.totals (thiếu = 0), không có agents. `legacy: true` = hành vi nhánh tcam/merge-base.
+ */
+export function normalizeLegacyCcqMonth(m: Doc | null | undefined, opts: { legacy?: boolean } = {}): CcqMonth {
   if (!m) {
     return { isphatSinhGd: false, totals: toTotals({}), agents: {} };
   }
@@ -52,6 +55,8 @@ export function normalizeLegacyCcqMonth(m: Doc | null | undefined): CcqMonth {
       agents[k] = { key: String(a.key ?? k), label: String(a.label ?? k), ...toTotals(a) };
     return { isphatSinhGd: Boolean(m.isphatSinhGd), totals: toTotals(m.totals as Doc), agents };
   }
+  if (!opts.legacy)
+    return { isphatSinhGd: Boolean(m.isphatSinhGd), totals: toTotals((m.totals ?? {}) as Doc), agents: {} };
   const agents: Record<string, CcqMonthTotals & { key: string; label: string }> = {};
   for (const a of LEGACY_AGENTS) {
     const slccqCaNhan = num(m[`slccqCaNhan${a.suffix}`]);
@@ -109,8 +114,8 @@ export interface DailyAgent {
   readonly slNdtGdRecords: Decimal;
 }
 
-/** = normalizeLegacyDailyCcqEntry: trả agents (dạng mới giữ nguyên) */
-export function dailyCcqAgents(e: Doc): DailyAgent[] {
+/** agents của một dòng ccq ngày; main không chuẩn hoá dạng cũ (→ []), `legacy: true` = normalizeLegacyDailyCcqEntry */
+export function dailyCcqAgents(e: Doc, opts: { legacy?: boolean } = {}): DailyAgent[] {
   if (e.agents) {
     return Object.entries(e.agents as Record<string, Doc>).map(([k, a]) => ({
       key: String(a.key ?? k),
@@ -121,6 +126,7 @@ export function dailyCcqAgents(e: Doc): DailyAgent[] {
       slNdtGdRecords: num(a.slNdtGdRecords),
     }));
   }
+  if (!opts.legacy) return [];
   const out: DailyAgent[] = [];
   for (const a of LEGACY_AGENTS) {
     const gtPhatHanh = num(e[`gt${a.suffix}PhatHanh`]);

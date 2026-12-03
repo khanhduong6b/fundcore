@@ -65,6 +65,8 @@ export interface BravoReportParams {
   BangKeChungTu: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kqt_BaoCaoChiTietHopDongDauTu (PL7) */
   BaoCaoChiTietHopDongDauTu: { toDate: IsoDate };
+  /** = crawlBangCanDoiTaiKhoanTCAM(date, date, 9) trên finsupport main (C3 NAV report) */
+  CanDoiTaiKhoanTCAMLevel9: { fromDate: IsoDate; toDate: IsoDate };
   /** TCAM – cân đối TK (AccountLevel 5) */
   CanDoiTaiKhoanTCAM: { fromDate: IsoDate; toDate: IsoDate };
   /** TCGF BranchCode E01 – cân đối TK */

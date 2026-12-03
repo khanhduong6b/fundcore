@@ -142,3 +142,37 @@ Các hành vi lạ được **giữ nguyên** để số khớp (có test): `get
 - `packages/core/test/reporting.int.test.ts`: chạy `FinsupportMongoAdapter` thật trên mongodb-memory-server với document finsupport mẫu,
   qua Nest DI đầy đủ; xuất Excel và PDF (PDF chạy khi máy có Chrome/Edge).
   | D19 | ROAE/ROAA: mẫu số 0 ra Infinity/NaN | để trống + cảnh báo | Không hiển thị số vô nghĩa |
+
+## Đối chiếu nhánh finsupport `tcam` ↔ `main` (2026-12-03)
+
+Tham chiếu: finsupport `main` @ `6da2943` (chỉ đọc qua `git archive`/`git show`). `tcam` @ `0f57aa0` ahead 322 / behind 1462, merge-base `291d409` (2026-05-04).
+Chính sách: theo từng hàm, lấy **phía thay đổi mới hơn so với merge-base** – hàm chỉ `main` đổi → theo `main`; chỉ `tcam` đổi → giữ `tcam` (main là bản cũ); cả hai đổi / cùng tạo sau merge-base → so trực tiếp với `main`.
+So sánh bỏ qua định dạng (khoảng trắng, nháy, chấm phẩy, dấu phẩy cuối, console/Logger).
+
+### Đã sửa fundcore theo `main`
+
+| Báo cáo | Hàm finsupport                                           | Khác biệt                                                                                                                                                        | Sửa                                           |
+| ------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| C3      | `crawlBangCanDoiTaiKhoanTCAM` / `buildNAVReportData`     | main nhận tham số AccountLevel → NAV report dùng cấp 9 (tcam bỏ tham số → cấp 5)                                                                                 | Bravo `CanDoiTaiKhoanTCAMLevel9`              |
+| C3      | `buildNAVReportData`, `get/confirm/saveSettingReportNAV` | R14 = phiTuVan nhập tay \|\| 0 (không lấy TK 1324); 1 lý do chung R14/R17; lưu không kế thừa lý do ngày trước; bản đã xác nhận lấy lý do theo cấu hình hiện hành | `nav-report.ts`, `tcam-nav-report.service.ts` |
+| C7      | `getDataKqHdKd` (TCAM)                                   | main trả thêm `doanhThuChungChiTienGui`                                                                                                                          | `kqhdkd.ts`                                   |
+| Q1      | `getDanhMucKhachHang`                                    | lọc HĐ `endingDate ≠ null` **và** `startingDate ≤ ngày báo cáo`                                                                                                  | `portfolio.reports.ts`                        |
+| G1      | `getDataMonthReportTCFG`                                 | main bỏ chuẩn hoá đại lý dạng cũ (`ccqMonth`/`ccq` trả nguyên)                                                                                                   | `monthly.ts` (dạng cũ chỉ khi `legacy: true`) |
+
+### Không cần sửa
+
+- Lịch ngày làm việc: main chuyển `HolidayController` (Mongo) → `FlexService` (Oracle SBCLDR) – cùng ngữ nghĩa; fundcore dùng lịch `business_days` của nền tảng.
+- C2 OPEX (`getOPEX*`), C4 `renderTabKetQuaHDKD`, `getBangKeTNCN`: chỉ khác định dạng/dấu ngoặc.
+- Q17 PL5: dùng helper `SELF.getCBfactors` / `getPortfolioStockByCustomer(date, code)` – chỉ endpoint HTTP `getCBfactors`/`getCashBalance` đổi ngày (không phải nguồn PL5).
+- G1 VN-Index: fundcore đã đọc `MDDSDailyIndexData.valueIndexes` như main.
+- `jobSaveTCGFMonthlyReport` (main: slndt tổng = cộng theo đại lý): job ghi của finsupport; fundcore chỉ đọc bản đã lưu.
+- F5 TCIF XNT `avgCost` 2 chữ số (main): fundcore không xuất avgCost.
+- Crawler API ↔ SQL trực tiếp (`getInvestorccq`, lãi lỗ TCGF…), `calculatePresumedFees` (if rỗng), `getLimitedIndicatorsData` bỏ `dateStr` khi không có dữ liệu: không đổi số liệu.
+
+### Giữ theo `tcam` (chỉ `tcam` đổi sau merge-base; `main` là logic cũ) – 22 hàm
+
+`buildCustomerReportData`, `calculateFees`, `countDaysV2`, `crawlTongHopXuatNhapTonTCGF`, `downloadReportProTrade`, `getAssetScope` (TCIF), `getDataFeeQLDM`, `getDataKqHdKd` (TCIF: doanh thu đầu tư CK = 5115/9112 − 9112/5115), `getDataROAROAEQuy`, `getDataReportPerformanceLuyKe`, `getDataReportPerformenceTCIF` (NAV cố định lịch sử + lũy kế), `getDataWeekReportTCGF`, `getDinhKyData`, `getIncomeStatementSpotlight` (D16 theo 4212/4211), `getLastWorkingDay`, `getReportInvestmentSpotlight` (D17 = 5115/9112 − 9112/5115), `getReportPL7`, `getStockPrice`, `getTcifPortfolioDataByMonth`, `getTcifProTradeData`, `getTradeSummary`, `processWeekDataCalculations`.
+
+### Còn xử lý (đợt sau của cùng đối chiếu)
+
+TCGF NAV ngày (tiền = 112111), pro-trade/danh mục TCAM (giá TCGF = UnitNAV, bỏ dòng tồn 0), pro-trade TCGF (cashIn = doanh thu đã thực hiện), TCIF BCTC `getData` (tái cấu trúc), trường `branch` danh mục.

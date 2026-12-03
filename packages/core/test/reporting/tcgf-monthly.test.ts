@@ -10,18 +10,27 @@ describe('G1 TCGF monthly (getDataMonthReportTCFG)', () => {
     expect(m[12]).toEqual({ year: 2025, month: 2 });
   });
   it('ccqMonth dạng cũ → agents + totals (tổng rỗng thì cộng đại lý)', () => {
-    const r = normalizeLegacyCcqMonth({ slccqCaNhanFmarket: 100, slccqToChucVnsc: '50', slndtCaNhanFmarket: 3 });
+    const r = normalizeLegacyCcqMonth(
+      { slccqCaNhanFmarket: 100, slccqToChucVnsc: '50', slndtCaNhanFmarket: 3 },
+      { legacy: true },
+    );
     expect(Object.keys(r.agents)).toEqual(['FMARKET', 'VNSC']);
     expect(r.totals.slccqTong.toFixed()).toBe('150');
     expect(r.totals.slndtTong.toFixed()).toBe('3');
     expect(normalizeLegacyCcqMonth(null).totals.slccqTong.toFixed()).toBe('0');
-    const kept = normalizeLegacyCcqMonth({ slccqCaNhan: 7, slccqCaNhanMas: 100 });
+    const kept = normalizeLegacyCcqMonth({ slccqCaNhan: 7, slccqCaNhanMas: 100 }, { legacy: true });
     expect(kept.totals.slccqCaNhan.toFixed()).toBe('7');
   });
   it('ccq ngày dạng cũ → agents khác 0', () => {
-    const a = dailyCcqAgents({ gtTcamWealthPhatHanh: 1000, slNdtTcbs: 2 });
+    const a = dailyCcqAgents({ gtTcamWealthPhatHanh: 1000, slNdtTcbs: 2 }, { legacy: true });
     expect(a.map((x) => x.key)).toEqual(['TCSC', 'TCBS']);
     expect(a[0]?.label).toBe('TCAM WEALTH');
     expect(dailyCcqAgents({ agents: { X: { label: 'X', gtMuaVao: 5 } } })[0]?.gtMuaVao.toFixed()).toBe('5');
+  });
+  it('finsupport main: không chuẩn hoá dạng cũ (mặc định)', () => {
+    const m = normalizeLegacyCcqMonth({ slccqCaNhanFmarket: 100, slccqCaNhan: 7 });
+    expect(Object.keys(m.agents)).toEqual([]);
+    expect(m.totals.slccqTong.toFixed()).toBe('0');
+    expect(dailyCcqAgents({ gtTcamWealthPhatHanh: 1000 })).toEqual([]);
   });
 });

@@ -73,7 +73,11 @@ export class TcamDanhMucReport implements ReportHandler {
     const rows: ReportRow[] = [];
     for (const l of listed) {
       const c = l.customer;
-      const contracts = c.contracts.filter((k) => k.endingDate !== null);
+      // finsupport main: chỉ HĐ đã có endingDate VÀ bắt đầu ≤ ngày báo cáo (new Date(startingDate) <= new Date('YYYY-MM-DD'))
+      const reportMs = Date.parse(`${date.iso}T00:00:00Z`);
+      const contracts = c.contracts.filter(
+        (k) => k.endingDate !== null && (k.startingDate === null ? 0 : new Date(k.startingDate).getTime()) <= reportMs,
+      );
       const start = l.activeContract?.startingDate ?? null;
       const few = contracts.length <= 1;
       const cap = computeDanhMucCapital({

@@ -50,6 +50,8 @@ describe('C7 KQHĐKD TCAM (getDataKqHdKd)', () => {
   it('tổng doanh thu + chiPhiList gồm 6352-911', () => {
     expect(d.doanhThu.doanhThuQuanLyDanhMuc?.div(B).toFixed()).toBe('3');
     expect(d.doanhThu.tuDoanh?.div(B).toFixed()).toBe('1');
+    // finsupport main: doanhThuChungChiTienGui = Σ(Nợ 5155/Có 911) − Σ(Nợ 911/Có 5155)
+    expect(d.doanhThu.doanhThuChungChiTienGui?.div(B).toFixed()).toBe('-0.25');
     const cp = Object.fromEntries(d.chiPhiList.map((x) => [x.ExpenseCatgCode, x.Amount.div(B).toFixed()]));
     expect(cp).toEqual({ CP101: '2', CP503: '0.5', XX: '9', '6351-911': '0.2', '6352-911': '0.3' });
   });

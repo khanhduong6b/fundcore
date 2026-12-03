@@ -33,12 +33,15 @@ export interface NavManualResolved {
   readonly reasonR14: string;
 }
 
-/** = loadNavManualSettings: bản ghi mới nhất có dateInt ≤ ngày */
+/**
+ * = finsupport main getReportNAV/confirmReportNAV: bản ghi mới nhất có dateInt ≤ ngày;
+ * R17 = value || 0, R14 = phiTuVan || 0 (main KHÔNG lấy TK 1324 khi thiếu – khác nhánh tcam).
+ */
 export function resolveNavManual(list: readonly NavManualSetting[], dateInt: number): NavManualResolved {
   const latest = [...list].filter((x) => x.dateInt <= dateInt).sort((a, b) => b.dateInt - a.dateInt)[0];
   return {
     manualR17: num(latest?.phaiThuPhaiTraKhac),
-    manualR14: latest && latest.phiTuVan !== null && latest.phiTuVan !== undefined ? num(latest.phiTuVan) : null,
+    manualR14: num(latest?.phiTuVan),
     reasonR17: latest?.reasonR17 || '',
     reasonR14: latest?.reasonR14 || '',
   };

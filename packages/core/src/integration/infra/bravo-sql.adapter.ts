@@ -41,6 +41,8 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
   BaoCaoChiTietHopDongDauTu:
     "exec [dbo].[usp_Kqt_BaoCaoChiTietHopDongDauTu] @_DocDate2 = @toDate, @_BranchCode = 'A02'",
   CanDoiTaiKhoanTCAM: 'exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=5',
+  CanDoiTaiKhoanTCAMLevel9:
+    'exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=9',
   CanDoiTaiKhoanTCGF:
     "exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=5, @_BranchCode='E01'",
   TongHopNhapXuatTonTCGF:

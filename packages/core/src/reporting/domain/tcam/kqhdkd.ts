@@ -120,6 +120,7 @@ export function computeTcamKqhdkd(
   let doanhThuKhac = Z;
   let doanhThuQLDM_Detail = Z;
   let doanhThuTuVan_Detail = Z;
+  let doanhThuChungChiTienGui = Z;
   const dataByMonth: KqhdkdMonth[] = [];
   const isNV = (a: string) => a === '51541' || a === '51542' || a === '5155';
   for (const month of months) {
@@ -152,6 +153,9 @@ export function computeTcamKqhdkd(
     doanhThuKhac = doanhThuKhac.plus(dtKhac);
     doanhThuQLDM_Detail = doanhThuQLDM_Detail.plus(qldm5112);
     doanhThuTuVan_Detail = doanhThuTuVan_Detail.plus(tv5114);
+    doanhThuChungChiTienGui = doanhThuChungChiTienGui.plus(
+      s((d, c) => d === '5155' && c === '911').minus(s((d, c) => d === '911' && c === '5155')),
+    );
 
     const doanhThu = dtQLQ.plus(dtQLDM).plus(dtKhac).plus(lai).minus(lo6351).plus(ct).plus(dtNV);
     const chiPhi = detailRows
@@ -213,6 +217,8 @@ export function computeTcamKqhdkd(
       doanhThuQLDM_Detail,
       doanhThuTuVan_Detail,
       tuVan: Z,
+      /** finsupport main trả thêm trường này (nhánh tcam tính nhưng không trả) */
+      doanhThuChungChiTienGui,
     },
     dataByMonth,
   };
