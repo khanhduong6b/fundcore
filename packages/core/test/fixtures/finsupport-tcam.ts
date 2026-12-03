@@ -232,6 +232,8 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
     .insertOne({ name: 'Nhóm A', status: 'Active', staffs: [FIXTURE_USER_ID], customers: ['TK002'] });
   // Báo cáo khách hàng (Q12): danh mục Bravo của KH002 ngày báo cáo và cuối tháng trước, phải trả nhập tay
   await db.collection(C.bravoStockPortfolio).insertMany([
+    // PL7 fields
+
     {
       dateInt: di('2026-09-30'),
       customerCode: 'KH002',
@@ -278,6 +280,19 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
   await db.collection(C.tcgfNav).insertMany([
     { dateInt: di('2026-09-29'), UnitNAV: 11000.456 },
     { dateInt: di('2026-10-01'), UnitNAV: 99999 },
+  ]);
+  await db.collection(C.allocation).insertMany([
+    {
+      dateInt: di('2026-09-30'),
+      customer_code: 'KH002',
+      customer_name: 'Khách hàng Hai',
+      bank_account_no: '0001',
+      stock_code: 'AAA',
+      company_id: 'TCSC',
+      allocation_type: 'buy',
+      allocation_volume: 100,
+      allocation_amount: 1_200_000,
+    },
   ]);
   await db.collection(C.bravoBangKeChungTu).insertMany([
     {

@@ -432,4 +432,19 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     );
     expect(rowsOf(st, 'status')[0]?.value).toBe('chưa chốt');
   });
+  it('Q18 bangke-tncn, Q21 allocation, Q22 mngt-fee KH, Q24 buy-sell/xnt, Q17 PL7', async () => {
+    const tncn = await reports.run('tcam.bangke-tncn', { month: '9', year: '2026' }, admin, today);
+    expect(tncn.tables[0]?.key).toBe('tncn');
+    const alloc = await reports.run('tcam.allocation', { date: '2026-09-30' }, admin, today);
+    expect(rowsOf(alloc, 'allocations').length).toBeGreaterThanOrEqual(1);
+    const mngt = await reports.run('tcam.mngt-fee-customers', {}, admin, today);
+    expect(rowsOf(mngt, 'customers').length).toBeGreaterThanOrEqual(2);
+    const bs = await reports.run('tcam.buy-sell', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, today);
+    expect(rowsOf(bs, 'buySell').length).toBeGreaterThanOrEqual(1);
+    const xnt = await reports.run('tcam.xnt', { date: '2026-09-30' }, admin, today);
+    expect(xnt.tables[0]?.key).toBe('xnt');
+    const pl7 = await reports.run('tcam.pl7', { date: '2026-09-30', productType: 'ALL' }, admin, today);
+    expect(rowsOf(pl7, 'customers').length).toBeGreaterThanOrEqual(1);
+    expect(rowsOf(pl7, 'summary').find((r) => r.key === 'totalCN' || r.key === 'totalTC')).toBeTruthy();
+  });
 });

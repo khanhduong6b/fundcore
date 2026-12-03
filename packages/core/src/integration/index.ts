@@ -3,6 +3,7 @@ export {
   type CashFlowV2Query,
   FINSUPPORT_READ_PORT,
   type FinsupportReadPort,
+  type LegacyAllocation,
   type LegacyAmountDetail,
   type LegacyCashBalance,
   type LegacyCashFlow,
@@ -19,6 +20,7 @@ export {
   type LegacyOption,
   type LegacyStockHolding,
   type LegacyStoredFee,
+  type LegacySubmittedNav,
   type LegacyTwr,
   SourceNotConfiguredError,
 } from './domain/finsupport-ports';

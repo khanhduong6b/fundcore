@@ -82,4 +82,8 @@ export const BRAVO_TCAM_REPORTS: { readonly [N in BravoReportName]: BravoRow[] }
     { ExpenseCatgId: 6443, Account: '02414', DebitAmount: 1_200, ExpenseCatgCode: 'NB701' },
     { ExpenseCatgId: 7905, Account: '02414', DebitAmount: 800, ExpenseCatgCode: 'NB705' },
   ],
+
+  BaoCaoChiTietHopDongDauTu: [
+    { CustomerId: 'C002', CustomerCode: 'KH002', CustomerName: 'Khách hàng Hai', LoanOriginalAmount: 10_000_000 },
+  ],
 };

@@ -31,6 +31,8 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
     "exec [dbo].[usp_Vcd_TongHopNhapXuatTonCK]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_BranchCode = 'A02'",
   CanDoiTaiKhoanNgoaiBang:
     "exec usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_AccountLevel = 9, @_BranchCode = 'A02'",
+  BaoCaoChiTietHopDongDauTu:
+    "exec [dbo].[usp_Kqt_BaoCaoChiTietHopDongDauTu] @_DocDate2 = @toDate, @_BranchCode = 'A02'",
 };
 const GROUP_FILTERED: ReadonlySet<BravoReportName> = new Set([
   'TongHopNhapXuatTon',

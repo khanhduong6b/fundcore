@@ -5,14 +5,19 @@ import { ReferenceModule } from '../reference';
 import { PeriodCloseService } from './application/period-close.service';
 import { REPORT_HANDLERS, type ReportHandler } from './application/report-handler';
 import { ReportingFacade } from './application/reporting.facade';
+import { TcamAllocationReport } from './application/tcam/allocation.report';
+import { TcamBangKeTncnReport } from './application/tcam/bangke-tncn.report';
+import { TcamBuySellReport } from './application/tcam/buy-sell.report';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';
 import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './application/tcam/fees.reports';
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
+import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customers.report';
 import { TcamCustomerOverviewReport, TcamNavByMonthReport } from './application/tcam/overview.reports';
 import { TcamPcrtReport } from './application/tcam/pcrt.report';
 import { TcamPeriodCloseStatusReport } from './application/tcam/period-close.report';
+import { TcamPl7Report } from './application/tcam/pl7.report';
 import {
   TcamCashflowReport,
   TcamCurrentCapitalReport,
@@ -23,6 +28,7 @@ import {
 import { TcamProTradeReport } from './application/tcam/pro-trade.report';
 import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report';
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
+import { TcamXntReport } from './application/tcam/xnt.report';
 import { TcamFeeService } from './application/tcam-fee.service';
 import { WorkingDays } from './application/working-days';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
@@ -47,6 +53,12 @@ export const REPORT_HANDLER_CLASSES = [
   TcamTradeSummaryReport,
   TcamPeriodCloseStatusReport,
   TcamDinhKyReport,
+  TcamPl7Report,
+  TcamXntReport,
+  TcamBuySellReport,
+  TcamMngtFeeCustomersReport,
+  TcamAllocationReport,
+  TcamBangKeTncnReport,
   TcamCustomerOverviewReport,
   TcamNavByMonthReport,
 ];

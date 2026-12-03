@@ -57,6 +57,7 @@ export const FINSUPPORT_COLLECTIONS = {
   beta: 'tcsc_fiin_betas',
   navReport: 'tcam_qlts_nav_reports',
   bravoBangKeChungTu: 'bravo_tcam_bangkechungtus',
+  allocation: 'tcam_qlts_allocations',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -350,7 +351,39 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       itemName: legacyString(d.itemName),
       closeInventory: legacyDecimal(d.closeInventory),
       closeUnitCost: legacyDecimal(d.closeUnitCost),
+      itemGroupCode: legacyString(d.itemGroupCode),
+      stockExchangeCode: legacyString(d.stockExchangeCode),
+      marketAmount: legacyDecimal(d.marketAmount),
     }));
+  }
+
+  async listAllocations(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.allocation).find({ dateInt }).toArray();
+    return docs.map((d) => ({
+      dateInt,
+      customerCode: String(d.customer_code ?? ''),
+      customerName: legacyString(d.customer_name),
+      bankAccountNo: legacyString(d.bank_account_no),
+      stockCode: String(d.stock_code ?? ''),
+      companyId: legacyString(d.company_id),
+      allocationType: String(d.allocation_type ?? ''),
+      volume: legacyDecimal(d.allocation_volume),
+      amount: legacyDecimal(d.allocation_amount),
+    }));
+  }
+
+  async listSubmittedNavs() {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.nav)
+      .find({ newNav: { $exists: true } })
+      .toArray();
+    return docs
+      .filter((d) => d.newNav !== undefined && d.newNav !== null)
+      .map((d) => ({
+        customerCode: String(d.customer_code ?? ''),
+        clientId: legacyString(d.client_id),
+        dateInt: legacyInt(d.dateInt),
+        newNav: legacyDecimal(d.newNav),
+      }));
   }
 
   async listFlexStockPortfolio(dateInt: number, key?: { customerCode: string } | { clientId: string }) {

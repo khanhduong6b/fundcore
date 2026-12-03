@@ -203,6 +203,9 @@ export interface FinsupportReadPort {
   findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
   /** danh mục CK của khách lưu từ Bravo (tcam_qlts_bravo_stockportfolio) */
   listBravoStockPortfolio(dateInt: number, customerCode?: string): Promise<LegacyStockHolding[]>;
+  listAllocations(dateInt: number): Promise<LegacyAllocation[]>;
+  /** mọi bản ghi Nav có newNav (chốt sổ) – PL7 AUM */
+  listSubmittedNavs(): Promise<LegacySubmittedNav[]>;
   /** danh mục/tài sản của khách lưu từ Flex (tcam_qlts_flex_stockportfolio: asset_id CK/CB/OD/HC) */
   listFlexStockPortfolio(
     dateInt: number,
@@ -239,6 +242,28 @@ export interface LegacyStockHolding {
   readonly itemName: string | null;
   readonly closeInventory: DecimalString;
   readonly closeUnitCost: DecimalString;
+  readonly itemGroupCode: string | null;
+  readonly stockExchangeCode: string | null;
+  readonly marketAmount: DecimalString;
+}
+
+export interface LegacyAllocation {
+  readonly dateInt: number;
+  readonly customerCode: string;
+  readonly customerName: string | null;
+  readonly bankAccountNo: string | null;
+  readonly stockCode: string;
+  readonly companyId: string | null;
+  readonly allocationType: string;
+  readonly volume: DecimalString;
+  readonly amount: DecimalString;
+}
+
+export interface LegacySubmittedNav {
+  readonly customerCode: string;
+  readonly clientId: string | null;
+  readonly dateInt: number;
+  readonly newNav: DecimalString;
 }
 export interface LegacyFlexAsset {
   readonly clientId: string | null;

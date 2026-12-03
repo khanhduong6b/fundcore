@@ -55,7 +55,10 @@ export interface BravoReportParams {
   TongHopNhapXuatTonCK: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg (AccountLevel 9), chỉ dòng IsGroup = false */
   CanDoiTaiKhoanNgoaiBang: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
+  /** usp_Kqt_BaoCaoChiTietHopDongDauTu (PL7) */
+  BaoCaoChiTietHopDongDauTu: { toDate: IsoDate };
 }
+
 export type BravoReportName = keyof BravoReportParams;
 
 export interface BravoVsdTrade {
