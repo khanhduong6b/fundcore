@@ -13,6 +13,8 @@ import {
   ReportingFacade,
   type ReportResult,
 } from '../src';
+import { generateHTMLWithCharts } from '../src/reporting/infra/export/tcam-customer-report.legacy';
+import { loadTextTemplate, TEMPLATES } from '../src/reporting/infra/export/templates';
 import { BRAVO_TCAM_REPORTS } from './fixtures/bravo-tcam';
 import { seedFinsupportTcam } from './fixtures/finsupport-tcam';
 import { migrateUp } from './support/migrate';
@@ -290,6 +292,15 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     const sum = rowsOf(r, 'summary');
     expect(sum.find((x) => x.key === 'tsslLuyKeNav')?.value).toBe('364.1');
     expect((await reports.run('tcam.customer-report', params, stranger, { today })).tables).toHaveLength(0);
+    // template HTML finsupport: điền đủ placeholder, có dữ liệu khách + 4 biểu đồ
+    const html = await generateHTMLWithCharts(
+      JSON.parse(r.meta?.pdfData ?? '{}'),
+      loadTextTemplate(TEMPLATES.tcamCustomerReportVi),
+    );
+    expect(html).toContain('Khách hàng Hai');
+    expect(html).toContain('TK002');
+    expect(html).not.toMatch(/\{\{[A-Z_]+\}\}/);
+    expect(html.match(/new Chart\(/g)?.length).toBe(4);
   });
 
   const browser = [
@@ -304,5 +315,6 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
       today,
     });
     expect(c.body.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(c.filename).toBe('Khách hàng Hai_20260930.pdf');
   });
 });

@@ -31,7 +31,16 @@ export function resolveBrowserPath(configured?: string): string {
 }
 
 /** HTML -> PDF (A4 ngang) bằng puppeteer-core + browser hệ thống, như pdfGenerator.js của finsupport */
-export async function htmlToPdf(html: string, browserPath?: string): Promise<Buffer> {
+export interface PdfOptions {
+  readonly format?: 'A4' | 'A3';
+  readonly margin?: { top: string; bottom: string; left: string; right: string };
+  readonly viewport?: { width: number; height: number };
+  /** chờ đủ số <canvas> đã vẽ (Chart.js) trước khi in, như pdfGenerator.js */
+  readonly waitForCanvases?: number;
+  readonly settleMs?: number;
+}
+
+export async function htmlToPdf(html: string, browserPath?: string, opts: PdfOptions = {}): Promise<Buffer> {
   const browser = await puppeteer.launch({
     executablePath: resolveBrowserPath(browserPath),
     headless: true,
@@ -39,12 +48,23 @@ export async function htmlToPdf(html: string, browserPath?: string): Promise<Buf
   });
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'load' });
+    if (opts.viewport) await page.setViewport({ ...opts.viewport, deviceScaleFactor: 1, isLandscape: true });
+    await page.setContent(html, { waitUntil: 'load', timeout: 120_000 });
+    const n = opts.waitForCanvases;
+    if (n) {
+      await page
+        .waitForFunction(
+          `(() => { const cs = Array.from(document.querySelectorAll('canvas')); return cs.length === ${n} && cs.every((c) => c.width > 0 && c.height > 0); })()`,
+          { timeout: 60_000, polling: 500 },
+        )
+        .catch(() => undefined); // finsupport: vẫn in nếu biểu đồ chưa vẽ xong
+    }
+    if (opts.settleMs) await new Promise((r) => setTimeout(r, opts.settleMs));
     const pdf = await page.pdf({
-      format: 'A4',
+      format: opts.format ?? 'A4',
       landscape: true,
       printBackground: true,
-      margin: { top: '12mm', bottom: '12mm', left: '8mm', right: '8mm' },
+      margin: opts.margin ?? { top: '12mm', bottom: '12mm', left: '8mm', right: '8mm' },
     });
     return Buffer.from(pdf);
   } finally {

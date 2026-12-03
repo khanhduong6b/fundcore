@@ -7,7 +7,10 @@ import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '..
 import { ReportParamError } from '../../domain/report-model';
 import { listCustomersAt } from '../../domain/tcam/customer-list';
 import { cumulativeTwr, expenseDescription, growthPct, REFERENCE_RATE } from '../../domain/tcam/customer-report';
-import type { ReportContext, ReportHandler } from '../report-handler';
+import { htmlToPdf } from '../../infra/export/pdf.exporter';
+import { generateHTMLWithCharts } from '../../infra/export/tcam-customer-report.legacy';
+import { loadTextTemplate, TEMPLATES } from '../../infra/export/templates';
+import type { ExportedFile, ReportContext, ReportHandler } from '../report-handler';
 import { col, isoOfInt, parseDate, result } from '../report-kit';
 import { WorkingDays } from '../working-days';
 import { P_DATE } from './common';
@@ -198,6 +201,7 @@ export class TcamCustomerReport implements ReportHandler {
         docdate: f.docdate ? String(f.docdate) : null,
         amount: D(f.amount as string | null),
         profitHope: D(f.profitHope as string | null),
+        horizon: D(f.horizon as string | null),
       }))
       .sort((a, b) => {
         const t = Date.parse(a.docdate ?? '') - Date.parse(b.docdate ?? '');
@@ -219,6 +223,7 @@ export class TcamCustomerReport implements ReportHandler {
       ['loiNhuanKyNay', 'Lợi nhuận kỳ này', s(navKyNay.minus(navKyTruoc)), 'money'],
       ['loiNhuanLuyKe', 'Lợi nhuận lũy kế', s(navKyNay.minus(totalAmount)), 'money'],
       ['totalProfitHope', 'Lợi nhuận kỳ vọng', s(totalProfitHope), 'money'],
+      ['totalPl', 'Tổng lãi/lỗ', s(navKyNay.minus(totalAmount)), 'money'],
       ['vnindexDauKy', 'VNINDEX đầu kỳ', s(vStart), 'index'],
       ['vnindexKyTruoc', 'VNINDEX kỳ trước', s(vPrev), 'index'],
       ['vnindexKyNay', 'VNINDEX kỳ này', s(vNow), 'index'],
@@ -330,7 +335,80 @@ export class TcamCustomerReport implements ReportHandler {
       {
         subtitle: `${customer.customerName} – TK ${clientId} – ngôn ngữ ${language}`,
         notes: ['D8: danh sách khách lấy tại ngày trước ngày báo cáo (finsupport trừ 7 giờ).'],
+        meta: {
+          // shape buildCustomerReportData cho template PDF; đổi Decimal -> number chỉ ở ranh giới trình bày
+          pdfData: JSON.stringify({
+            customer: {
+              customerName: customer.customerName,
+              customer_code: code,
+              depositAccountCode: clientId,
+              language,
+            },
+            reportDate: `${date.iso.slice(8, 10)}/${date.iso.slice(5, 7)}/${date.iso.slice(0, 4)}`,
+            investmentSummary: Object.fromEntries(summary.map((x) => [x.key, Number(x.value)])),
+            porfolioCustomer: holdings.map((h) => ({
+              itemCode: h.itemCode,
+              closeInventory: h.closeInventory.toNumber(),
+              closeUnitCost: h.closeUnitCost.toNumber(),
+              marketPrice: h.marketPrice.toNumber(),
+              marketAmount: h.marketAmount.toNumber(),
+              pl: pl(h).toNumber(),
+              plPct: h.closeUnitCost.greaterThan(0)
+                ? h.marketPrice.dividedBy(h.closeUnitCost).minus(1).times(100).toNumber()
+                : 0,
+            })),
+            portfolioTotal: {
+              totalVolume: sumBy(holdings, (h) => h.closeInventory).toNumber(),
+              totalValue: totalValue.toNumber(),
+              totalValueStock: totalValueStock.toNumber(),
+              totalProfit: sumBy(holdings, pl).toNumber(),
+            },
+            cbFactor: { phaiThu: phaiThu.toNumber(), phaiTra: phaiTra.toNumber(), tienMat: tienMat.toNumber() },
+            twr: twr.map((t) => ({
+              dateInt: t.dateInt,
+              twr: t.twr.toNumber(),
+              vnindex: t.vnindex.toNumber(),
+              interest: t.interest.toNumber(),
+            })),
+            cashFlowReport: listFees.map((f) => ({
+              expense_code: f.code,
+              docdate: f.docdate,
+              docDate: f.docdate
+                ? (isoOfInt(legacyLocalDateInt(f.docdate, ctx.clock)) ?? '').split('-').reverse().join('/')
+                : '',
+              description: expenseDescription(f.code, language),
+              amount: f.amount.toNumber(),
+              horizon: f.horizon.toNumber(),
+              profitHope: f.profitHope.toNumber(),
+            })),
+            totalAmount: totalAmount.toNumber(),
+            totalProfitHope: totalProfitHope.toNumber(),
+          }),
+        },
       },
     );
+  }
+
+  /** PDF theo template finsupport customer_template_{vi,en}.html (Chart.js, A3 ngang) */
+  async exportPdf(r: ReportResult, _ctx: ReportContext, opts: { browserPath?: string }): Promise<ExportedFile> {
+    const raw = r.meta?.pdfData;
+    if (!raw) throw new ReportParamError('Không có dữ liệu để xuất PDF');
+    const data = JSON.parse(raw) as { customer: { customerName: string; language: string } };
+    const tpl = loadTextTemplate(
+      data.customer.language === 'vi' ? TEMPLATES.tcamCustomerReportVi : TEMPLATES.tcamCustomerReportEn,
+    );
+    const html = await generateHTMLWithCharts(data, tpl);
+    const body = await htmlToPdf(html, opts.browserPath, {
+      format: 'A3',
+      margin: { top: '0.5in', right: '0.5in', bottom: '0.5in', left: '0.5in' },
+      viewport: { width: 1587, height: 1123 },
+      waitForCanvases: 4,
+      settleMs: 1500,
+    });
+    return {
+      filename: `${data.customer.customerName}_${(r.params.date ?? '').replaceAll('-', '')}.pdf`,
+      contentType: 'application/pdf',
+      body,
+    };
   }
 }

@@ -63,6 +63,8 @@ export interface ReportResult {
   readonly tables: readonly ReportTable[];
   readonly notes: readonly string[];
   readonly warnings: readonly string[];
+  /** dữ liệu phụ cho bộ xuất file riêng của báo cáo (vd JSON dữ liệu PDF khách hàng) */
+  readonly meta?: Readonly<Record<string, string>>;
 }
 
 export type ReportParams = Readonly<Record<string, string | undefined>>;

@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/coverage", "!**/*.pug", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/coverage",
+      "!**/*.pug",
+      "!pnpm-lock.yaml",
+      "!**/*.legacy.ts",
+      "!**/assets/report-templates/*.html"
+    ]
   },
   "formatter": {
     "enabled": true,

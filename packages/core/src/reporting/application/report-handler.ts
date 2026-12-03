@@ -22,6 +22,8 @@ export interface ReportHandler {
   run(params: ReportParams, ctx: ReportContext): Promise<ReportResult>;
   /** Excel theo template riêng (vd 'template_QLDM_THỐNG KÊ GIAO DỊCH.xlsx') */
   exportXlsx?(result: ReportResult, ctx: ReportContext): Promise<ExportedFile>;
+  /** PDF theo template riêng (vd báo cáo khách hàng có biểu đồ) */
+  exportPdf?(result: ReportResult, ctx: ReportContext, opts: { browserPath?: string }): Promise<ExportedFile>;
 }
 
 export const REPORT_HANDLERS = Symbol('REPORT_HANDLERS');

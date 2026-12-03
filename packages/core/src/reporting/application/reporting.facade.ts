@@ -77,6 +77,7 @@ export class ReportingFacade {
         body: await exportResultXlsx(r),
       };
     }
+    if (h.exportPdf) return h.exportPdf(r, ctx, { browserPath: this.cfg.PDF_BROWSER_PATH });
     return {
       filename: `${base}.pdf`,
       contentType: 'application/pdf',

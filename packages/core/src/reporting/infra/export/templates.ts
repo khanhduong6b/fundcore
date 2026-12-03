@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 
@@ -13,7 +13,15 @@ export const TEMPLATES = {
   tcamPcrt: 'tcam-qldm-pcrt.xlsx',
   tcamProTrade: 'tcam-pro-trade.xlsx',
   tcifNavCuoiNgay: 'tcif-nav-cuoi-ngay.xlsx',
+  tcamCustomerReportVi: 'tcam-customer-report-vi.html',
+  tcamCustomerReportEn: 'tcam-customer-report-en.html',
 } as const;
+
+export function loadTextTemplate(name: string): string {
+  const p = join(TEMPLATE_DIR, name);
+  if (!existsSync(p)) throw new Error(`Thiếu template ${name} trong ${TEMPLATE_DIR}`);
+  return readFileSync(p, 'utf8');
+}
 
 export async function loadTemplate(name: string): Promise<ExcelJS.Workbook> {
   const p = join(TEMPLATE_DIR, name);

@@ -52,7 +52,13 @@ export function result(
   def: ReportDefinition,
   params: Record<string, string>,
   tables: ReportTable[],
-  extra: { subtitle?: string; notes?: string[]; warnings?: string[]; fund?: FundCode } = {},
+  extra: {
+    subtitle?: string;
+    notes?: string[];
+    warnings?: string[];
+    fund?: FundCode;
+    meta?: Record<string, string>;
+  } = {},
 ): ReportResult {
   return {
     reportId: def.id,
@@ -65,5 +71,6 @@ export function result(
     tables,
     notes: extra.notes ?? [],
     warnings: extra.warnings ?? [],
+    ...(extra.meta ? { meta: extra.meta } : {}),
   };
 }
