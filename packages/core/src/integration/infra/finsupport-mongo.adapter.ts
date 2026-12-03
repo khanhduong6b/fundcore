@@ -52,6 +52,7 @@ export const FINSUPPORT_COLLECTIONS = {
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
   tcifAccountBalance: 'tcam_tcif_account_balances',
+  tcifInvestmentActivities: 'tcam_tcif_investment_activities',
   tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
   tcgfNavManualInput: 'tcsc_fin_tcgf_nav_report_manualinputs',
   bravoStockPortfolio: 'tcam_qlts_bravo_stockportfolios',
@@ -341,11 +342,26 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .find({ year: { $in: [...years] }, AccountNumber: { $in: [...accounts] } })
       .toArray();
     return docs.map((d) => ({
+      year: legacyInt(d.year),
+      month: legacyInt(d.month),
       dateInt: legacyInt(d.dateInt),
       accountNumber: String(d.AccountNumber ?? ''),
       closingDebit: legacyDecimal(d.ClosingDebitAmount),
       closingCredit: legacyDecimal(d.ClosingCreditAmount),
     }));
+  }
+
+  async listTcifInvestmentActivityD27(year: number, months: readonly number[]) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcifInvestmentActivities)
+      .find(
+        { reportType: 'month', year: String(year), month: { $in: months.map(String) } },
+        { projection: { month: 1, 'cdts.D27.value': 1 } },
+      )
+      .toArray();
+    return docs.map((d) => {
+      const v = (d.cdts as { D27?: { value?: unknown } } | undefined)?.D27?.value;
+      return { month: legacyInt(d.month), d27: v === undefined || v === null ? null : legacyDecimal(v) };
+    });
   }
 
   async listTcgfUnitNavs() {

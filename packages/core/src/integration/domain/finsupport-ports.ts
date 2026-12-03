@@ -207,12 +207,19 @@ export interface FinsupportReadPort {
     accounts: readonly string[],
   ): Promise<
     {
+      readonly year: number;
+      readonly month: number;
       readonly dateInt: number;
       readonly accountNumber: string;
       readonly closingDebit: DecimalString;
       readonly closingCredit: DecimalString;
     }[]
   >;
+  /** tcam_tcif_investment_activities (báo cáo HĐĐT đã chốt): giá trị cdts.D27 theo tháng */
+  listTcifInvestmentActivityD27(
+    year: number,
+    months: readonly number[],
+  ): Promise<{ readonly month: number; readonly d27: DecimalString | null }[]>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(

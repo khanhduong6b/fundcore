@@ -61,22 +61,26 @@ import { TcgfInvestorCcqReport, TcgfProTradeReport } from './application/tcgf/in
 import { TcgfNavDailyReport } from './application/tcgf/nav-daily.report';
 import { TcgfXntCcqReport, TcgfXntReport } from './application/tcgf/xnt.report';
 import { TcgfNavManualService } from './application/tcgf-nav-manual.service';
+import { TcifAssetScopeReport, TcifAssetStructureReport, TcifD27SeriesReport } from './application/tcif/asset.reports';
 import {
-  TcifAssetStructureReport,
   TcifInvestmentActivitiesReport,
   TcifKqhdkdReport,
-  TcifPerformanceReport,
   TcifReportIcReport,
   TcifRoaRoaeReport,
   TcifSpotlightReport,
 } from './application/tcif/extra.reports';
 import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
+import { TcifPerformanceLuyKeReport, TcifPerformanceReport } from './application/tcif/performance.report';
 import { TcifProTradeService } from './application/tcif/pro-trade.service';
 import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report';
 import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
+import {
+  TCIF_PERF_BASELINE_MODEL,
+  TcifPerformanceBaselineSchema,
+} from './infra/schemas/tcif-performance-baseline.schema';
 
 /** Danh sách handler báo cáo; thêm báo cáo mới = thêm class vào đây */
 export const REPORT_HANDLER_CLASSES = [
@@ -107,7 +111,10 @@ export const REPORT_HANDLER_CLASSES = [
   TcifKqhdkdReport,
   TcifInvestmentActivitiesReport,
   TcifAssetStructureReport,
+  TcifAssetScopeReport,
+  TcifD27SeriesReport,
   TcifPerformanceReport,
+  TcifPerformanceLuyKeReport,
   TcifRoaRoaeReport,
   TcifSpotlightReport,
   TcifReportIcReport,
@@ -149,6 +156,7 @@ export const REPORT_HANDLER_CLASSES = [
       { name: PERIOD_CLOSE_MODEL, schema: PeriodCloseSchema },
       { name: DATA_CHECK_UPLOAD_MODEL, schema: DataCheckUploadSchema },
       { name: TCGF_NAV_MANUAL_MODEL, schema: TcgfNavManualSchema },
+      { name: TCIF_PERF_BASELINE_MODEL, schema: TcifPerformanceBaselineSchema },
     ]),
     IntegrationModule,
     ReferenceModule,
