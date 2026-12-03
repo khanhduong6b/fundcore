@@ -62,12 +62,8 @@ import { TcgfNavDailyReport } from './application/tcgf/nav-daily.report';
 import { TcgfXntCcqReport, TcgfXntReport } from './application/tcgf/xnt.report';
 import { TcgfNavManualService } from './application/tcgf-nav-manual.service';
 import { TcifAssetScopeReport, TcifAssetStructureReport, TcifD27SeriesReport } from './application/tcif/asset.reports';
-import {
-  TcifInvestmentActivitiesReport,
-  TcifKqhdkdReport,
-  TcifReportIcReport,
-  TcifRoaRoaeReport,
-} from './application/tcif/extra.reports';
+import { TcifKqhdkdReport, TcifReportIcReport, TcifRoaRoaeReport } from './application/tcif/extra.reports';
+import { TcifInvestmentActivitiesReport } from './application/tcif/investment-activities.report';
 import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
 import { TcifPerformanceLuyKeReport, TcifPerformanceReport } from './application/tcif/performance.report';
 import { TcifProTradeService } from './application/tcif/pro-trade.service';

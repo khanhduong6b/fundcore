@@ -4,6 +4,7 @@ import { FINSUPPORT_READ_PORT, type FinsupportReadPort, MISA_READ_PORT, type Mis
 import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '../../domain/report-model';
 import { ReportParamError } from '../../domain/report-model';
 import { assetScopeKeep, filterLatestByQuarter, fourQuarterEnds } from '../../domain/tcif/asset-structure';
+import { tcifCdtsValues } from '../../domain/tcif/investment-activities';
 import { lastDayOfMonthInt } from '../../domain/tcif/kqhdkd';
 import type { ReportContext, ReportHandler } from '../report-handler';
 import { col, parseIntParam, result } from '../report-kit';
@@ -134,16 +135,19 @@ export class TcifD27SeriesReport implements ReportHandler {
     fund: 'TCIF',
     title: 'TCIF – Chuỗi D27 (tài sản ròng) theo tháng',
     description:
-      'Port getCdtsD27Series: cdts.D27 của báo cáo HĐĐT tháng đã lưu. Tháng chưa lưu: finsupport tính lại bằng getData (F2) – chưa port, để trống + cảnh báo.',
+      'Port getCdtsD27Series: cdts.D27 của báo cáo HĐĐT tháng đã lưu. Tháng chưa lưu: tính lại như getData (F2) – CĐTS D27 từ Misa CanDoiTaiKhoan tháng.',
     legacyRoutes: ['GET /tcif/report/cdts/d27-series'],
     params: [
       { key: 'year', label: 'Năm', type: 'text', required: true },
       { key: 'month', label: 'Đến tháng', type: 'text', required: true },
     ],
     exports: ['xlsx'],
-    sources: ['FINSUPPORT'],
+    sources: ['FINSUPPORT', 'MISA'],
   };
-  constructor(@Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort) {}
+  constructor(
+    @Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort,
+    @Inject(MISA_READ_PORT) private readonly misa: MisaReadPort,
+  ) {}
 
   async run(params: ReportParams, _ctx: ReportContext): Promise<ReportResult> {
     const year = parseIntParam(params.year, 0, 1900, 2100);
@@ -151,13 +155,21 @@ export class TcifD27SeriesReport implements ReportHandler {
     if (!year || !month) throw new ReportParamError('month/year is required and must be valid');
     const months = Array.from({ length: month }, (_, i) => i + 1);
     const stored = new Map((await this.fs.listTcifInvestmentActivityD27(year, months)).map((d) => [d.month, d.d27]));
+    const rows = await Promise.all(
+      months.map(async (mm) => {
+        const v = stored.get(mm);
+        if (v !== undefined && v !== null) return { month: String(mm), year: String(year), d27: v };
+        // = fallback getData('month'): cdts.D27 = Tổng tài sản − Tổng nợ (CanDoiTaiKhoan tháng)
+        const mmp = String(mm).padStart(2, '0');
+        const last = String(lastDayOfMonthInt(year, mm) % 100).padStart(2, '0');
+        const canDoi = await this.misa.runReport('CanDoiTaiKhoan', {
+          fromDate: `${year}-${mmp}-01`,
+          toDate: `${year}-${mmp}-${last}`,
+        });
+        return { month: String(mm), year: String(year), d27: tcifCdtsValues(canDoi).get('D27')?.toFixed() ?? '0' };
+      }),
+    );
     const warnings: string[] = [];
-    const rows = months.map((mm) => {
-      const v = stored.get(mm);
-      if (v === undefined || v === null)
-        warnings.push(`Tháng ${mm}/${year} chưa chốt HĐĐT – cần F2 getData để tính D27`);
-      return { month: String(mm), year: String(year), d27: v ?? '' };
-    });
     return result(
       this.definition,
       { year: String(year), month: String(month) },

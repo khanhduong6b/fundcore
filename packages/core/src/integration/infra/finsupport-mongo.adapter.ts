@@ -319,9 +319,14 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
 
   async listClosePrices(dateInt: number, tickers: readonly string[]) {
     const docs = await this.col(FINSUPPORT_COLLECTIONS.stockTradingData)
-      .find({ dateInt, ticker: { $in: [...tickers] } }, { projection: { ticker: 1, close: 1 } })
+      .find({ dateInt, ticker: { $in: [...tickers] } }, { projection: { ticker: 1, close: 1, open: 1 } })
       .toArray();
-    return docs.map((d) => ({ ticker: String(d.ticker ?? ''), close: legacyDecimal(d.close) }));
+    return docs.map((d) => ({
+      ticker: String(d.ticker ?? ''),
+      close: legacyDecimal(d.close),
+      open: legacyDecimalOrNull(d.open),
+      hasClose: d.close !== null && d.close !== undefined,
+    }));
   }
 
   async listSymbolBranches(symbols: readonly string[]) {
@@ -362,6 +367,14 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       const v = (d.cdts as { D27?: { value?: unknown } } | undefined)?.D27?.value;
       return { month: legacyInt(d.month), d27: v === undefined || v === null ? null : legacyDecimal(v) };
     });
+  }
+
+  async findTcifInvestmentActivity(filter: Readonly<Record<string, string>>) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.tcifInvestmentActivities).findOne(
+      { ...filter },
+      { projection: { cdts: 1, kqhd: 1, other: 1, portfolios: 1, taiSanKhac: 1, totalIII: 1 } },
+    );
+    return d ? (d as unknown as Awaited<ReturnType<FinsupportReadPort['findTcifInvestmentActivity']>>) : null;
   }
 
   async listTcgfUnitNavs() {

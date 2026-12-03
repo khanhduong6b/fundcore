@@ -190,52 +190,6 @@ export class TcifRoaRoaeReport implements ReportHandler {
   }
 }
 
-/** F2 – Hoạt động đầu tư (XNT kỳ). */
-@Injectable()
-export class TcifInvestmentActivitiesReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcif.investment-activities',
-    code: 'F2',
-    fund: 'TCIF',
-    title: 'TCIF – Hoạt động đầu tư',
-    description: 'Port investment-activities (rút gọn): Misa TongHopKho trong kỳ.',
-    legacyRoutes: ['GET /cfo/reports/investment-activities'],
-    params: [{ ...P_FROM, required: true }, P_TO],
-    exports: ['xlsx'],
-    sources: ['MISA'],
-  };
-  constructor(@Inject(MISA_READ_PORT) private readonly misa: MisaReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const to = parseDate(params.toDate, 'Đến ngày', ctx.clock.today);
-    const from = parseDate(params.fromDate, 'Từ ngày');
-    const rows = await this.misa.runReport('TongHopKho', { fromDate: from.iso, toDate: to.iso });
-    return result(this.definition, { fromDate: from.iso, toDate: to.iso }, [
-      {
-        key: 'inv',
-        title: `HĐĐT TCIF ${from.iso}→${to.iso}`,
-        columns: [
-          col('code', 'Mã'),
-          col('name', 'Tên'),
-          col('openQty', 'Tồn đầu', 'decimal', 0),
-          col('inQty', 'Nhập', 'decimal', 0),
-          col('outQty', 'Xuất', 'decimal', 0),
-          col('closeQty', 'Tồn cuối', 'decimal', 0),
-          col('closeAmt', 'GT cuối', 'decimal', 0),
-        ],
-        rows: rows.map((r) => ({
-          code: String(r.InventoryItemCode ?? ''),
-          name: String(r.InventoryItemName ?? ''),
-          openQty: String(r.OpeningQuantity ?? r.OpenInventory ?? '0'),
-          inQty: String(r.InwardQuantity ?? r.ReceiptQuantity ?? '0'),
-          outQty: String(r.OutwardQuantity ?? r.IssueQuantity ?? '0'),
-          closeQty: String(r.ClosingQuantity ?? r.CloseInventory ?? '0'),
-          closeAmt: String(r.ClosingAmount ?? r.CloseAmount ?? '0'),
-        })),
-      },
-    ]);
-  }
-}
-
 // Concrete injectable classes (Nest needs named classes)
 /** F7 – BC KQKD gửi IC (không email; xuất bảng nguồn). */
 @Injectable()

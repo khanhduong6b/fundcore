@@ -194,7 +194,10 @@ export interface FinsupportReadPort {
   /** Tổng hợp nhập xuất tồn TCAM đã lưu theo ngày (tcam_qlts_tong_hop_xuat_nhap_ton) – bản ghi thô Bravo */
   listSavedXuatNhapTon(dateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   /** giá đóng cửa (tcsc_stock_trading_data: ticker, close) */
-  listClosePrices(dateInt: number, tickers: readonly string[]): Promise<{ ticker: string; close: DecimalString }[]>;
+  listClosePrices(
+    dateInt: number,
+    tickers: readonly string[],
+  ): Promise<{ ticker: string; close: DecimalString; open?: DecimalString | null; hasClose?: boolean }[]>;
   /** ngành cấp 2 + sàn (tcsc_symbol_branch: symbol, BranchLevel2, index) */
   listSymbolBranches(
     symbols: readonly string[],
@@ -220,6 +223,15 @@ export interface FinsupportReadPort {
     year: number,
     months: readonly number[],
   ): Promise<{ readonly month: number; readonly d27: DecimalString | null }[]>;
+  /** Báo cáo HĐĐT TCIF đã chốt (tcam_tcif_investment_activities) – findOne(filter), chỉ đọc */
+  findTcifInvestmentActivity(filter: Readonly<Record<string, string>>): Promise<{
+    readonly cdts?: Readonly<Record<string, { readonly value?: unknown } | undefined>>;
+    readonly kqhd?: Readonly<Record<string, { readonly value?: unknown } | undefined>>;
+    readonly other?: Readonly<Record<string, { readonly now?: unknown; readonly prev?: unknown } | undefined>>;
+    readonly portfolios?: readonly Readonly<Record<string, unknown>>[];
+    readonly taiSanKhac?: Readonly<Record<string, { readonly value?: unknown; readonly rate?: unknown } | undefined>>;
+    readonly totalIII?: unknown;
+  } | null>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(
