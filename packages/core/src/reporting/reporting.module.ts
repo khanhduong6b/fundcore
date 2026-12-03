@@ -15,7 +15,7 @@ import { TcamAllocationReport } from './application/tcam/allocation.report';
 import { TcamKqhdkdBalanceReport } from './application/tcam/balance-sheet-1125.report';
 import { TcamBangKeTncnReport } from './application/tcam/bangke-tncn.report';
 import { TcamBuySellReport } from './application/tcam/buy-sell.report';
-import { TcamBchdReport, TcamEkycEsignReport, TcamKsnbReport, TcamQtrrReport } from './application/tcam/cfo.reports';
+import { TcamBchdReport, TcamEkycEsignReport, TcamQtrrReport } from './application/tcam/cfo.reports';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDataCheckUploadsReport } from './application/tcam/data-check.report';
 import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';
@@ -23,6 +23,7 @@ import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './app
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
 import { TcamKqhdkdReport } from './application/tcam/kqhdkd.report';
+import { TcamKsnbReport } from './application/tcam/ksnb.report';
 import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customers.report';
 import { TcamNavReportCfoReport } from './application/tcam/nav-report-cfo.report';
 import { TcamOpexReport } from './application/tcam/opex.report';

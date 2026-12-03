@@ -51,6 +51,8 @@ export interface BravoReportParams {
   BangKeChungTuTD: { fromDate: IsoDate; toDate: IsoDate };
   /** usp_Vcd_TongHopNhapXuatTonTD */
   TongHopNhapXuatTonTD: { fromDate: IsoDate; toDate: IsoDate };
+  /** usp_Kcd_SoTongHopCongNo (= crawlTongHopCongNoTCAM) */
+  SoTongHopCongNo: { fromDate: IsoDate; toDate: IsoDate; account: string };
   /** usp_Kct_SoChiTietCongNo */
   SoChiTietCongNo: { fromDate: IsoDate; toDate: IsoDate; account: string };
   /** usp_Vcd_TongHopNhapXuatTonCK theo khách (CustomerId Bravo, rỗng = tất cả), chỉ dòng IsGroup = false */
