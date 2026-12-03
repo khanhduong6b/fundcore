@@ -246,6 +246,15 @@ export interface FinsupportReadPort {
       readonly vnIndex: DecimalString | null;
     }[]
   >;
+  /** tcsc_fin_tcgf_xuatnhaptonccqs: dateInt ≤ to, CustomerCode ∈ codes (top 10 NĐT) */
+  listTcgfCcqByCustomers(
+    codes: readonly string[],
+    toDateInt: number,
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcsc_fin_tcgf_candoiketoan_datebydates trong [from, to] sort dateInt */
+  listTcgfCdktDaily(fromDateInt: number, toDateInt: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcsc_fin_tcgf_tonghopnhapxuatton_datebydates của một ngày */
+  listTcgfXntDaily(dateInt: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(

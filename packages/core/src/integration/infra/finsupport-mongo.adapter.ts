@@ -53,6 +53,8 @@ export const FINSUPPORT_COLLECTIONS = {
   tcgfNav: 'tcsc_fin_tcgf_navs',
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   fiinTradingData: 'tcsc_fiin_trading_datas',
+  tcgfCdktDaily: 'tcsc_fin_tcgf_candoiketoan_datebydates',
+  tcgfXntDaily: 'tcsc_fin_tcgf_tonghopnhapxuatton_datebydates',
   tcifAccountBalance: 'tcam_tcif_account_balances',
   tcifInvestmentActivities: 'tcam_tcif_investment_activities',
   tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
@@ -416,6 +418,28 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       const vs = byDate.get(di);
       return vs?.length ? vs.map((v) => ({ ...base, vnIndex: legacyDecimalOrNull(v) })) : [{ ...base, vnIndex: null }];
     });
+  }
+
+  async listTcgfCcqByCustomers(codes: readonly string[], toDateInt: number) {
+    if (!codes.length) return [];
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfXuatNhapTonCcq)
+      .find({ dateInt: { $lte: toDateInt }, CustomerCode: { $in: [...codes] } }, { projection: { _id: 0 } })
+      .toArray();
+  }
+
+  async listTcgfCdktDaily(fromDateInt: number, toDateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfCdktDaily)
+      .find(
+        { dateInt: { $gte: fromDateInt, $lte: toDateInt } },
+        { sort: { dateInt: 1 }, projection: { _id: 0, createdAt: 0, updatedAt: 0 } },
+      )
+      .toArray();
+  }
+
+  async listTcgfXntDaily(dateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfXntDaily)
+      .find({ dateInt }, { projection: { _id: 0, createdAt: 0, updatedAt: 0 } })
+      .toArray();
   }
 
   async listTcgfUnitNavs() {
