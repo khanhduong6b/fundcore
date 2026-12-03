@@ -54,6 +54,7 @@ export const FINSUPPORT_COLLECTIONS = {
   flexStockPortfolio: 'tcam_qlts_flex_stockportfolios',
   manualCbFactor: 'tcam_qlts_manual_cbfactors',
   beta: 'tcsc_fiin_betas',
+  navReport: 'tcam_qlts_nav_reports',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -366,6 +367,20 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       costPrice: legacyDecimal(d.cost_price),
       description: legacyString(d.description),
     }));
+  }
+
+  async findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number) {
+    const d = await this.col(kind === 'nav' ? FINSUPPORT_COLLECTIONS.nav : FINSUPPORT_COLLECTIONS.navReport)
+      .find({ dateInt: { $gte: fromDateInt, $lte: toDateInt } }, { projection: { dateInt: 1 } })
+      .sort({ dateInt: -1 })
+      .limit(1)
+      .next();
+    return d ? legacyInt(d.dateInt) : null;
+  }
+
+  async listNavReportsByDate(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.navReport).find({ dateInt }).toArray();
+    return docs.map(toNav);
   }
 
   async listBetas() {

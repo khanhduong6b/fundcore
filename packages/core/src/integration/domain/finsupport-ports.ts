@@ -208,6 +208,10 @@ export interface FinsupportReadPort {
     dateInt: number,
     key?: { customerCode: string } | { clientId: string },
   ): Promise<LegacyFlexAsset[]>;
+  /** ngày (dateInt) lớn nhất có dữ liệu trong khoảng: navs hoặc nav_reports (NAV báo cáo đã trừ/ghi nhận) */
+  findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number): Promise<number | null>;
+  /** tcam_qlts_nav_report của ngày */
+  listNavReportsByDate(dateInt: number): Promise<LegacyNav[]>;
   /** beta cổ phiếu (tcsc_fiin_beta: ticker, beta) */
   listBetas(): Promise<{ ticker: string; beta: DecimalString | null }[]>;
   /** CB factors mọi khách tại ngày */

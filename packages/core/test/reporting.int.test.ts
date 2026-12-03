@@ -340,6 +340,17 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     ).toHaveLength(0);
   });
 
+  it('Q20 tổng quan KH theo năm + NAV theo tháng (chỉ admin)', async () => {
+    const o = await reports.run('tcam.customer-overview', { year: '2026' }, admin, { today });
+    expect(rowsOf(o).map((x) => x.value)).toEqual(['1150000100', '1050000000', 2]);
+    expect((await reports.run('tcam.customer-overview', { year: '2026' }, stranger, { today })).tables).toHaveLength(0);
+    const n = await reports.run('tcam.nav-by-month', { year: '2026', month: '9' }, admin, { today });
+    expect(rowsOf(n, 'navs').map((x) => [x.customerCode, x.nav])).toEqual([['KH002', '1180000000']]);
+    expect(
+      rowsOf(await reports.run('tcam.nav-by-month', { year: '2026', month: '2' }, admin, { today }), 'navs'),
+    ).toHaveLength(0);
+  });
+
   const browser = [
     '/usr/bin/google-chrome',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',

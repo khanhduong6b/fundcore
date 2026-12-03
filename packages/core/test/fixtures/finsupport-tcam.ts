@@ -262,6 +262,11 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
     { dateInt: di('2026-09-30'), client_id: 'TK010', customer_code: 'CN-10001', asset_id: 'CB', volume: 2000 },
   ]);
   await db.collection(C.cashBalance).insertOne({ client_id: 'TK002', dateInt: di('2026-09-30'), amount: 5_000_000 });
+  // NAV báo cáo (Q20)
+  await db.collection(C.navReport).insertMany([
+    { client_id: 'TK002', customer_code: 'KH002', dateInt: di('2026-09-30'), nav: 1_150_000_000 },
+    { client_id: 'TK001', customer_code: 'KH001', dateInt: di('2026-09-30'), nav: 100 },
+  ]);
   // Pro.trade (Q11): giá đóng cửa, ngành/sàn, NAV CCQ TCGF
   await db.collection(C.stockTradingData).insertOne({ dateInt: di('2026-09-30'), ticker: 'AAA', close: 12000 });
   await db.collection(C.symbolBranch).insertMany([
