@@ -19,6 +19,25 @@ export class WorkingDays {
     }
     return date;
   }
+
+  private async isWorking(d: BusinessDate): Promise<boolean> {
+    return (await this.reference.isBusinessDay(d)) ?? isBusinessDayByRule(d, new Set());
+  }
+
+  /** = FlexService.getLastWorkingDay: ngày làm việc gần nhất TRƯỚC date (tìm trong 30 ngày) */
+  async lastBefore(date: BusinessDate): Promise<BusinessDate | null> {
+    for (let i = 1; i <= 30; i++) if (await this.isWorking(date.addDays(-i))) return date.addDays(-i);
+    return null;
+  }
+
+  /** = Util.getRecentWorkingDay: date nếu là ngày làm việc, ngược lại ngày làm việc trước đó */
+  async recentOnOrBefore(date: BusinessDate): Promise<BusinessDate> {
+    return (await this.isWorking(date)) ? date : ((await this.lastBefore(date)) ?? date);
+  }
+
+  async isWorkingDay(date: BusinessDate): Promise<boolean> {
+    return this.isWorking(date);
+  }
 }
 
 export { BusinessDate };

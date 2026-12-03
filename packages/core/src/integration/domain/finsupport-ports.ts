@@ -201,6 +201,32 @@ export interface FinsupportReadPort {
   ): Promise<{ symbol: string; branchLevel2: string | null; index: string | null }[]>;
   /** UnitNAV CCQ TCGF gần nhất <= ngày (tcsc_fin_tcgf_nav, trường UnitNAV như finsupport đọc) */
   findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
+  /** danh mục CK của khách lưu từ Bravo (tcam_qlts_bravo_stockportfolio) */
+  listBravoStockPortfolio(dateInt: number, customerCode: string): Promise<LegacyStockHolding[]>;
+  /** danh mục/tài sản của khách lưu từ Flex (tcam_qlts_flex_stockportfolio: asset_id CK/CB/OD/HC) */
+  listFlexStockPortfolio(
+    dateInt: number,
+    key: { customerCode: string } | { clientId: string },
+  ): Promise<LegacyFlexAsset[]>;
+  /** khoản phải trả nhập tay còn hiệu lực tại ngày (tcam_qlts_manual_cbfactor) */
+  listManualCbFactors(
+    customerCode: string,
+    dateInt: number,
+  ): Promise<{ description: string | null; amount: DecimalString }[]>;
+}
+
+export interface LegacyStockHolding {
+  readonly itemCode: string;
+  readonly itemName: string | null;
+  readonly closeInventory: DecimalString;
+  readonly closeUnitCost: DecimalString;
+}
+export interface LegacyFlexAsset {
+  readonly symbol: string;
+  readonly assetId: string;
+  readonly volume: DecimalString;
+  readonly costPrice: DecimalString;
+  readonly description: string | null;
 }
 
 export const FINSUPPORT_READ_PORT = Symbol('FINSUPPORT_READ_PORT');

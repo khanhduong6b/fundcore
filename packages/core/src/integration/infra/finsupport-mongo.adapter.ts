@@ -49,6 +49,9 @@ export const FINSUPPORT_COLLECTIONS = {
   stockTradingData: 'tcsc_stock_trading_data',
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
+  bravoStockPortfolio: 'tcam_qlts_bravo_stockportfolios',
+  flexStockPortfolio: 'tcam_qlts_flex_stockportfolios',
+  manualCbFactor: 'tcam_qlts_manual_cbfactors',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -344,6 +347,35 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .limit(1)
       .next();
     return d ? legacyDecimalOrNull(d.UnitNAV) : null;
+  }
+  async listBravoStockPortfolio(dateInt: number, customerCode: string) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.bravoStockPortfolio).find({ dateInt, customerCode }).toArray();
+    return docs.map((d) => ({
+      itemCode: String(d.itemCode ?? ''),
+      itemName: legacyString(d.itemName),
+      closeInventory: legacyDecimal(d.closeInventory),
+      closeUnitCost: legacyDecimal(d.closeUnitCost),
+    }));
+  }
+
+  async listFlexStockPortfolio(dateInt: number, key: { customerCode: string } | { clientId: string }) {
+    const filter: Doc =
+      'clientId' in key ? { dateInt, client_id: key.clientId } : { dateInt, customer_code: key.customerCode };
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.flexStockPortfolio).find(filter).toArray();
+    return docs.map((d) => ({
+      symbol: String(d.symbol ?? ''),
+      assetId: String(d.asset_id ?? ''),
+      volume: legacyDecimal(d.volume),
+      costPrice: legacyDecimal(d.cost_price),
+      description: legacyString(d.description),
+    }));
+  }
+
+  async listManualCbFactors(customerCode: string, dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.manualCbFactor)
+      .find({ customerCode, sDateInt: { $lte: dateInt }, eDateInt: { $gte: dateInt } })
+      .toArray();
+    return docs.map((d) => ({ description: legacyString(d.description), amount: legacyDecimal(d.amount) }));
   }
 }
 

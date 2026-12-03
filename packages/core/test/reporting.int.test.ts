@@ -277,6 +277,21 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     expect([ws?.getCell('O22').value, ws?.getCell('P22').value]).toEqual(['Accumulated P&L', 90]);
   });
 
+  it('Q12 báo cáo khách hàng: danh mục, phải trả nhập tay, TWR lũy kế', async () => {
+    const params = { clientId: 'TK002', date: '2026-09-30' };
+    const r = await reports.run('tcam.customer-report', params, admin, { today });
+    const p = rowsOf(r, 'portfolio');
+    expect(p[0]).toMatchObject({ itemCode: 'AAA', marketAmount: '12000000', pl: '2000000', plPct: '20' });
+    expect(p.map((x) => x.itemCode)).toEqual(['AAA', 'Tổng']); // ZZZ đã bán hết (KL 0) bị lọc như finsupport
+    expect(rowsOf(r, 'cash').some((x) => x.label === '  Phí lưu ký (nhập tay)' && x.amount === '-1000')).toBe(true);
+    const twr = rowsOf(r, 'twr');
+    expect(twr.map((x) => x.twr)).toEqual(['1.1', '3.641']);
+    expect(twr.at(-1)?.interest).toBe('0.06');
+    const sum = rowsOf(r, 'summary');
+    expect(sum.find((x) => x.key === 'tsslLuyKeNav')?.value).toBe('364.1');
+    expect((await reports.run('tcam.customer-report', params, stranger, { today })).tables).toHaveLength(0);
+  });
+
   const browser = [
     '/usr/bin/google-chrome',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -285,5 +300,9 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
   it.runIf(browser)('xuất PDF qua puppeteer-core + browser hệ thống', async () => {
     const f = await reports.export('tcam.fee-qldm', 'pdf', { date: '2026-09-30' }, admin, { today });
     expect(f.body.subarray(0, 5).toString()).toBe('%PDF-');
+    const c = await reports.export('tcam.customer-report', 'pdf', { clientId: 'TK002', date: '2026-09-30' }, admin, {
+      today,
+    });
+    expect(c.body.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });

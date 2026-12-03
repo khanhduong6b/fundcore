@@ -228,6 +228,26 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
   await db
     .collection(C.groupAccess)
     .insertOne({ name: 'Nhóm A', status: 'Active', staffs: [FIXTURE_USER_ID], customers: ['TK002'] });
+  // Báo cáo khách hàng (Q12): danh mục Bravo của KH002 ngày báo cáo và cuối tháng trước, phải trả nhập tay
+  await db.collection(C.bravoStockPortfolio).insertMany([
+    {
+      dateInt: di('2026-09-30'),
+      customerCode: 'KH002',
+      itemCode: 'AAA',
+      itemName: 'Cty A',
+      closeInventory: 1000,
+      closeUnitCost: 10000,
+    },
+    { dateInt: di('2026-08-31'), customerCode: 'KH002', itemCode: 'AAA', closeInventory: 800, closeUnitCost: 9500 },
+    { dateInt: di('2026-08-31'), customerCode: 'KH002', itemCode: 'ZZZ', closeInventory: 100, closeUnitCost: 5000 },
+  ]);
+  await db.collection(C.manualCbFactor).insertOne({
+    customerCode: 'KH002',
+    sDateInt: di('2026-09-01'),
+    eDateInt: di('2026-12-31'),
+    amount: 1000,
+    description: 'Phí lưu ký',
+  });
   // Pro.trade (Q11): giá đóng cửa, ngành/sàn, NAV CCQ TCGF
   await db.collection(C.stockTradingData).insertOne({ dateInt: di('2026-09-30'), ticker: 'AAA', close: 12000 });
   await db.collection(C.symbolBranch).insertMany([
