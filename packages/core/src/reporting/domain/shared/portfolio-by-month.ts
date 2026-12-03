@@ -6,6 +6,9 @@ const n = (v: unknown): Decimal => {
   return /^-?\d+(\.\d+)?(e[-+]?\d+)?$/i.test(s) ? new Decimal(s) : new Decimal(0);
 };
 
+/** finsupport tcgfController EQUITY_CODE */
+export const TCAM_EQUITY_CODES: readonly string[] = ['TCGF', 'TCIF'];
+
 export interface PortfolioByMonthRow {
   readonly itemCode: string;
   readonly itemName: string;
@@ -45,7 +48,22 @@ export function buildPortfolioByMonth(
   inventory: readonly Readonly<Record<string, unknown>>[],
   prices: readonly PriceRow[],
   branches: readonly BranchRow[],
-  opts: { codeKey: 'ItemCode' | 'InventoryItemCode'; amountKey?: string },
+  opts: {
+    codeKey: 'ItemCode' | 'InventoryItemCode';
+    amountKey?: string;
+    /**
+     * Giá CCQ TCAM nắm giữ (finsupport main getTcamPortfolioDataByMonth / getTcamPortfolioData):
+     * giá vốn BQ làm tròn 2 số; TCIF giá = giá vốn BQ, tổng vốn = KL × giá; TCGF giá = UnitNAV;
+     * CCQ (TCGF, TCIF): GTTT = vốn + (giá − giá vốn BQ) × KL; sắp theo mã.
+     */
+    tcamEquity?: {
+      readonly tcgfUnitNav: Decimal | null;
+      /** ByMonth: thiếu UnitNAV → giá vốn BQ; theo ngày: → giá đóng cửa */
+      readonly tcgfFallback: 'avgCost' | 'close';
+      /** theo ngày: bỏ dòng tồn = 0 */
+      readonly dropZero?: boolean;
+    };
+  },
 ): PortfolioByMonthResult {
   const priceMap = new Map(prices.map((p) => [p.ticker, n(p.close)]));
   const branchMap = new Map(branches.map((b) => [b.symbol, b]));
@@ -59,11 +77,25 @@ export function buildPortfolioByMonth(
     const code = String(d[opts.codeKey] ?? d.ItemCode ?? d.InventoryItemCode ?? '');
     if (!code) continue;
     const closeInventory = n(d.CloseInventory ?? d.ClosingQuantity ?? d.ClosingBalance);
-    const unitCost = n(d.UnitCost ?? d.AverageCost).toDecimalPlaces(0);
-    const cost = n(d[amountKey] ?? d.OriginalCloseAmount ?? d.ClosingAmount ?? d.CloseAmount);
-    const marketPrice = priceMap.get(code) ?? new Decimal(0);
-    const marketValue = closeInventory.times(marketPrice);
-    const profitLoss = marketValue.minus(cost);
+    const eqOpt = opts.tcamEquity;
+    if (eqOpt?.dropZero && !closeInventory.greaterThan(0)) continue;
+    const isEq = !!eqOpt && TCAM_EQUITY_CODES.includes(code);
+    const unitCost = n(d.UnitCost ?? d.AverageCost).toDecimalPlaces(eqOpt ? 2 : 0);
+    const close = priceMap.get(code);
+    let marketPrice = close ?? new Decimal(0);
+    if (eqOpt && code === 'TCIF') marketPrice = unitCost;
+    else if (eqOpt && code === 'TCGF') {
+      const nav = eqOpt.tcgfUnitNav && !eqOpt.tcgfUnitNav.isZero() ? eqOpt.tcgfUnitNav : null;
+      marketPrice = nav ?? (eqOpt.tcgfFallback === 'avgCost' ? unitCost : (close ?? new Decimal(0)));
+    }
+    const cost =
+      eqOpt && code === 'TCIF'
+        ? closeInventory.times(marketPrice)
+        : n(d[amountKey] ?? d.OriginalCloseAmount ?? d.ClosingAmount ?? d.CloseAmount);
+    const marketValue = isEq
+      ? cost.plus(marketPrice.minus(unitCost).times(closeInventory))
+      : closeInventory.times(marketPrice);
+    const profitLoss = isEq ? marketPrice.minus(unitCost).times(closeInventory) : marketValue.minus(cost);
     const br = branchMap.get(code);
     rows.push({
       itemCode: code,
@@ -82,6 +114,7 @@ export function buildPortfolioByMonth(
     totalCost = totalCost.plus(cost);
     totalPl = totalPl.plus(profitLoss);
   }
+  if (opts.tcamEquity) rows.sort((x, y) => x.itemCode.localeCompare(y.itemCode));
   return {
     rows,
     summary: {

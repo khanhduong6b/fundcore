@@ -1,4 +1,4 @@
-import { BusinessDate } from '@fundcore/kernel';
+import { BusinessDate, Decimal } from '@fundcore/kernel';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   BRAVO_READ_PORT,
@@ -111,22 +111,56 @@ export class TcamPortfolioByMonthReport implements ReportHandler {
     private readonly wd: WorkingDays,
   ) {}
 
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const month = parseIntParam(params.month, 0, 1, 12);
-    const year = parseIntParam(params.year, 0, 2000, 2100);
-    if (!month || !year) throw new ReportParamError('Thiếu tháng/năm hợp lệ');
-    const dateEnd = await resolveMonthEnd(year, month, ctx.clock.today, this.wd);
+  /** Danh mục TCAM cuối tháng (giá CCQ theo finsupport main: TCGF = UnitNAV, TCIF = giá vốn BQ) – dùng cả cho C4 */
+  async compute(year: number, month: number, today: BusinessDate) {
+    const dateEnd = await resolveMonthEnd(year, month, today, this.wd);
     const start = BusinessDate.parse(`${year}-${String(month).padStart(2, '0')}-01`);
     const inventory = await this.bravo.runReport('TongHopNhapXuatTon', {
       fromDate: start.iso,
       toDate: dateEnd.iso,
     });
     const codes = inventory.map((r) => String(r.ItemCode ?? '')).filter(Boolean);
-    const [prices, branches] = await Promise.all([
-      codes.length ? this.fs.listClosePrices(dateEnd.toDateInt(), codes) : [],
+    const [prices, branches, tcgfNav] = await Promise.all([
+      codes.length ? this.fs.listClosePricesOnOrBefore(dateEnd.toDateInt(), codes) : { dateInt: null, rows: [] },
       codes.length ? this.fs.listSymbolBranches(codes) : [],
+      codes.includes('TCGF') ? this.fs.findTcgfUnitNav(dateEnd.toDateInt()) : Promise.resolve(null),
     ]);
-    const built = buildPortfolioByMonth(inventory, prices, branches, { codeKey: 'ItemCode' });
+    const built = buildPortfolioByMonth(inventory, prices.rows, branches, {
+      codeKey: 'ItemCode',
+      tcamEquity: { tcgfUnitNav: tcgfNav ? new Decimal(tcgfNav) : null, tcgfFallback: 'avgCost' },
+    });
+    return { dateEnd, built };
+  }
+
+  /**
+   * = getTcamPortfolioData (danh mục TCAM theo ngày): XNT Bravo từ ngày đến ngày, giá getStockPrice (≤ ngày),
+   * TCGF = UnitNAV ≤ ngày (thiếu → giá đóng cửa), TCIF = giá vốn BQ; bỏ dòng tồn ≤ 0. Dùng cho donut C4.
+   */
+  async computeDaily(date: BusinessDate) {
+    const inventory = await this.bravo.runReport('TongHopNhapXuatTon', { fromDate: date.iso, toDate: date.iso });
+    const codes = inventory.map((r) => String(r.ItemCode ?? '')).filter(Boolean);
+    const [prices, branches, tcgfNav] = await Promise.all([
+      codes.length ? this.fs.listClosePricesOnOrBefore(date.toDateInt(), codes) : { dateInt: null, rows: [] },
+      codes.length ? this.fs.listSymbolBranches(codes) : [],
+      this.fs.findTcgfUnitNav(date.toDateInt()),
+    ]);
+    return buildPortfolioByMonth(inventory, prices.rows, branches, {
+      codeKey: 'ItemCode',
+      tcamEquity: { tcgfUnitNav: tcgfNav ? new Decimal(tcgfNav) : null, tcgfFallback: 'close', dropZero: true },
+    });
+  }
+
+  /** VN-Index đóng cửa gần nhất ≤ ngày cuối kỳ (vnindexClose của getTcamPortfolioDataByMonth) */
+  async vnindexClose(dateEnd: BusinessDate): Promise<Decimal | null> {
+    const v = await this.fs.findIndexOnOrBefore('VNINDEX', dateEnd.toDateInt());
+    return v ? new Decimal(v.value) : null;
+  }
+
+  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
+    const month = parseIntParam(params.month, 0, 1, 12);
+    const year = parseIntParam(params.year, 0, 2000, 2100);
+    if (!month || !year) throw new ReportParamError('Thiếu tháng/năm hợp lệ');
+    const { dateEnd, built } = await this.compute(year, month, ctx.clock.today);
     // laiLoDaThucHien (từ đầu năm `year`) / laiLoDaThucHienMonth (từ đầu tháng của dateEnd) = reportLaiLoDaThucHien_TCAM
     const listings = (fromDate: string) =>
       Promise.all(

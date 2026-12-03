@@ -355,6 +355,18 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     }));
   }
 
+  async listClosePricesOnOrBefore(dateInt: number, tickers: readonly string[]) {
+    const exact = await this.listClosePrices(dateInt, tickers);
+    if (exact.length || !tickers.length) return { dateInt: exact.length ? dateInt : null, rows: exact };
+    const nearest = await this.col(FINSUPPORT_COLLECTIONS.stockTradingData)
+      .find({ dateInt: { $lt: dateInt }, ticker: { $in: [...tickers] } }, { projection: { dateInt: 1 } })
+      .sort({ dateInt: -1 })
+      .limit(1)
+      .next();
+    const d = nearest ? Number(nearest.dateInt) : null;
+    return { dateInt: d, rows: d ? await this.listClosePrices(d, tickers) : [] };
+  }
+
   async listSymbolBranches(symbols: readonly string[]) {
     const docs = await this.col(FINSUPPORT_COLLECTIONS.symbolBranch)
       .find({ symbol: { $in: [...symbols] } })
@@ -676,9 +688,16 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     }));
   }
 
-  async findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number) {
+  async findLatestNavDateInt(
+    kind: 'nav' | 'navReport',
+    fromDateInt: number,
+    toDateInt: number,
+    excludeClientIds: readonly string[] = [],
+  ) {
+    const filter: Doc = { dateInt: { $gte: fromDateInt, $lte: toDateInt } };
+    if (excludeClientIds.length) filter.client_id = { $nin: [...excludeClientIds] };
     const d = await this.col(kind === 'nav' ? FINSUPPORT_COLLECTIONS.nav : FINSUPPORT_COLLECTIONS.navReport)
-      .find({ dateInt: { $gte: fromDateInt, $lte: toDateInt } }, { projection: { dateInt: 1 } })
+      .find(filter, { projection: { dateInt: 1 } })
       .sort({ dateInt: -1 })
       .limit(1)
       .next();

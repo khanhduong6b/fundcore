@@ -206,6 +206,17 @@ export interface FinsupportReadPort {
     dateInt: number,
     tickers: readonly string[],
   ): Promise<{ ticker: string; close: DecimalString; open?: DecimalString | null; hasClose?: boolean }[]>;
+  /**
+   * = ResController.getStockPrice: giá đúng ngày; không có bản ghi nào → ngày gần nhất < dateInt có dữ liệu của
+   * một trong các mã. Trả kèm ngày giá thực dùng.
+   */
+  listClosePricesOnOrBefore(
+    dateInt: number,
+    tickers: readonly string[],
+  ): Promise<{
+    dateInt: number | null;
+    rows: { ticker: string; close: DecimalString; open?: DecimalString | null; hasClose?: boolean }[];
+  }>;
   /** ngành cấp 2 + sàn (tcsc_symbol_branch: symbol, BranchLevel2, index) */
   listSymbolBranches(
     symbols: readonly string[],
@@ -330,7 +341,13 @@ export interface FinsupportReadPort {
     key?: { customerCode: string } | { clientId: string },
   ): Promise<LegacyFlexAsset[]>;
   /** ngày (dateInt) lớn nhất có dữ liệu trong khoảng: navs hoặc nav_reports (NAV báo cáo đã trừ/ghi nhận) */
-  findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number): Promise<number | null>;
+  findLatestNavDateInt(
+    kind: 'nav' | 'navReport',
+    fromDateInt: number,
+    toDateInt: number,
+    /** bỏ các client_id này khi tìm ngày (getNavs AUM) */
+    excludeClientIds?: readonly string[],
+  ): Promise<number | null>;
   /** tcam_qlts_nav_report của ngày */
   listNavReportsByDate(dateInt: number): Promise<LegacyNav[]>;
   /** tcam_qlts_report_data (doanh thu dự kiến từ danhMuc.managementFee + performanceFee) */
