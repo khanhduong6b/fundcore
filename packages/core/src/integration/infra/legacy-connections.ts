@@ -10,6 +10,7 @@ export class LegacyConnections implements OnModuleDestroy {
   private readonly log = new Logger('LegacyConnections');
   private finsupport?: Promise<mongoose.Connection>;
   private bravo?: Promise<sql.ConnectionPool>;
+  private misa?: Promise<sql.ConnectionPool>;
 
   constructor(@Inject(APP_CONFIG) private readonly cfg: AppConfig) {}
 
@@ -44,10 +45,26 @@ export class LegacyConnections implements OnModuleDestroy {
     return this.bravo;
   }
 
+  misaPool(): Promise<sql.ConnectionPool> {
+    const c = this.cfg;
+    if (!c.MISA_SQL_HOST || !c.MISA_SQL_DATABASE)
+      throw new SourceNotConfiguredError('Misa SQL', 'MISA_SQL_HOST/MISA_SQL_DATABASE');
+    this.misa ??= new sql.ConnectionPool({
+      server: c.MISA_SQL_HOST,
+      port: c.MISA_SQL_PORT,
+      database: c.MISA_SQL_DATABASE,
+      user: c.MISA_SQL_USER,
+      password: c.MISA_SQL_PASSWORD,
+      options: { encrypt: c.MISA_SQL_ENCRYPT, trustServerCertificate: true, readOnlyIntent: true },
+    }).connect();
+    return this.misa;
+  }
+
   async onModuleDestroy(): Promise<void> {
     try {
       if (this.finsupport) await (await this.finsupport).close();
       if (this.bravo) await (await this.bravo).close();
+      if (this.misa) await (await this.misa).close();
     } catch (e) {
       this.log.warn(`Đóng kết nối legacy lỗi: ${(e as Error).message}`);
     }

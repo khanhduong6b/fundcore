@@ -30,6 +30,9 @@ import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report'
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamXntReport } from './application/tcam/xnt.report';
 import { TcamFeeService } from './application/tcam-fee.service';
+import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
+import { TcifProTradeService } from './application/tcif/pro-trade.service';
+import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report';
 import { WorkingDays } from './application/working-days';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 
@@ -54,6 +57,9 @@ export const REPORT_HANDLER_CLASSES = [
   TcamPeriodCloseStatusReport,
   TcamDinhKyReport,
   TcamPl7Report,
+  TcifNavDailyReport,
+  TcifXntReport,
+  TcifProTradeReport,
   TcamXntReport,
   TcamBuySellReport,
   TcamMngtFeeCustomersReport,
@@ -73,6 +79,7 @@ export const REPORT_HANDLER_CLASSES = [
     WorkingDays,
     TcamFeeService,
     PeriodCloseService,
+    TcifProTradeService,
     ...REPORT_HANDLER_CLASSES,
     {
       provide: REPORT_HANDLERS,

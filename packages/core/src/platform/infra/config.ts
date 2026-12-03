@@ -41,6 +41,19 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   BRAVO_TCAM_BRANCH_CODE: z.string().default('A02'),
+  /** Misa SQL Server TCIF (chỉ đọc stored procedure/SELECT đã duyệt). MISA_MODE=off|sql */
+  MISA_MODE: z.enum(['off', 'sql']).default('off'),
+  MISA_SQL_HOST: z.string().optional(),
+  MISA_SQL_PORT: z.coerce.number().int().positive().default(1433), // allow-number
+  MISA_SQL_DATABASE: z.string().optional(),
+  MISA_SQL_USER: z.string().optional(),
+  MISA_SQL_PASSWORD: z.string().optional(),
+  MISA_SQL_ENCRYPT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Khoá StockCode khi lấy StockID cho Proc_INR_GetINInventoryBalanceSummary (finsupport: KCP-BIDV) */
+  MISA_STOCK_KEYWORD: z.string().default('KCP-BIDV'),
   /** PDF: đường dẫn Chrome/Edge có sẵn trên máy (puppeteer-core không tải browser) */
   PDF_BROWSER_PATH: z.string().optional(),
 });

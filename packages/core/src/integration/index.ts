@@ -40,10 +40,14 @@ export {
   type FlexRow,
   MISA_READ_PORT,
   type MisaReadPort,
+  type MisaReportName,
+  type MisaReportParams,
+  type MisaRow,
   type SourceRecord,
 } from './domain/ports';
 export { BravoSqlAdapter, type SqlQueryRunner, toVsdTrade } from './infra/bravo-sql.adapter';
 export { FINSUPPORT_COLLECTIONS, FinsupportMongoAdapter } from './infra/finsupport-mongo.adapter';
 export { assertReadOnlyPipeline, FlexHttpAdapter, FlexReadOnlyViolation } from './infra/flex-http.adapter';
 export { FlexStubAdapter } from './infra/flex-stub.adapter';
+export { MisaSqlAdapter } from './infra/misa-sql.adapter';
 export { IntegrationModule } from './integration.module';

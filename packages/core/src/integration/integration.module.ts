@@ -9,12 +9,15 @@ import {
   FLEX_READ_PORT,
   FLEX_REPORT_PORT,
   type FlexReportPort,
+  MISA_READ_PORT,
+  type MisaReadPort,
 } from './domain/ports';
 import { BravoSqlAdapter, MssqlRunner } from './infra/bravo-sql.adapter';
 import { FinsupportMongoAdapter } from './infra/finsupport-mongo.adapter';
 import { FlexHttpAdapter } from './infra/flex-http.adapter';
 import { FlexStubAdapter } from './infra/flex-stub.adapter';
 import { LegacyConnections, lazyPort, notConfiguredPort } from './infra/legacy-connections';
+import { MisaSqlAdapter } from './infra/misa-sql.adapter';
 
 @Module({
   imports: [ReferenceModule],
@@ -55,8 +58,26 @@ import { LegacyConnections, lazyPort, notConfiguredPort } from './infra/legacy-c
             )
           : notConfiguredPort<BravoReadPort>('BRAVO', 'BRAVO_MODE=sql + BRAVO_SQL_*'),
     },
+    {
+      provide: MISA_READ_PORT,
+      inject: [APP_CONFIG, LegacyConnections],
+      useFactory: (cfg: AppConfig, conns: LegacyConnections): MisaReadPort =>
+        cfg.MISA_MODE === 'sql'
+          ? lazyPort<MisaReadPort>(
+              'MISA',
+              async () => new MisaSqlAdapter(await conns.misaPool(), cfg.MISA_STOCK_KEYWORD),
+            )
+          : notConfiguredPort<MisaReadPort>('MISA', 'MISA_MODE=sql + MISA_SQL_*'),
+    },
     SyncBusinessDaysJob,
   ],
-  exports: [FLEX_READ_PORT, FLEX_REPORT_PORT, FINSUPPORT_READ_PORT, BRAVO_READ_PORT, SyncBusinessDaysJob],
+  exports: [
+    FLEX_READ_PORT,
+    FLEX_REPORT_PORT,
+    FINSUPPORT_READ_PORT,
+    BRAVO_READ_PORT,
+    MISA_READ_PORT,
+    SyncBusinessDaysJob,
+  ],
 })
 export class IntegrationModule {}

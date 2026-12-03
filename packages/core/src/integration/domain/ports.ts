@@ -74,11 +74,26 @@ export interface BravoVsdTrade {
 }
 
 /** Misa (kế toán TCIF): sổ nhật ký chung, cân đối tài khoản, tổng hợp kho. */
+export type MisaRow = Readonly<Record<string, unknown>>;
+export interface MisaReportParams {
+  /** dbo.Proc_AR_GetBalanceSheetAccountByTime */
+  CanDoiTaiKhoan: { fromDate: IsoDate; toDate: IsoDate };
+  /** dbo.Proc_GL_GeneralDiaryBook */
+  SoNhatKyChung: { fromDate: IsoDate; toDate: IsoDate };
+  /** dbo.Proc_INR_GetINInventoryBalanceSummary (+ lookup StockID theo MISA_STOCK_KEYWORD) */
+  TongHopKho: { fromDate: IsoDate; toDate: IsoDate };
+  /** SELECT SaleLedger theo PostedDate – chỉ đọc */
+  ChungTuBan: { fromDate: IsoDate; toDate: IsoDate };
+}
+export type MisaReportName = keyof MisaReportParams;
+
 export interface MisaReadPort {
   readonly system: 'MISA';
   getGeneralJournal(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
   getTrialBalance(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
   getInventorySummary(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  /** Chạy báo cáo Misa trong danh sách đóng (proc / SELECT đã duyệt) – chỉ đọc */
+  runReport<N extends MisaReportName>(name: N, params: MisaReportParams[N]): Promise<MisaRow[]>;
 }
 
 export const FLEX_READ_PORT = Symbol('FLEX_READ_PORT');

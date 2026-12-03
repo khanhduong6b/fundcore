@@ -11,6 +11,7 @@ import {
   type BravoVsdTrade,
   FLEX_REPORT_PORT,
   FundcoreCoreModule,
+  MISA_READ_PORT,
   ReportingFacade,
   type ReportResult,
 } from '../src';
@@ -97,11 +98,51 @@ beforeAll(async () => {
       return [];
     },
   };
+  const fakeMisa = {
+    system: 'MISA',
+    getGeneralJournal: async () => [],
+    getTrialBalance: async () => [],
+    getInventorySummary: async () => [],
+    runReport: async (name: string) => {
+      if (name === 'CanDoiTaiKhoan')
+        return [
+          { AccountNumber: '112', ClosingDebitAmount: 1_000_000 },
+          { AccountNumber: '1281', ClosingDebitAmount: 500_000 },
+          { AccountNumber: '121114', ClosingDebitAmount: 50_000 },
+          { AccountNumber: '3371', ClosingCreditAmount: 10_000 },
+        ];
+      if (name === 'SoNhatKyChung')
+        return [
+          {
+            AccountNumber: '13182',
+            CorrespondingAccountNumber: '5111',
+            JournalMemo: 'co tuc AAA',
+            DebitAmount: 100_000,
+          },
+          { AccountNumber: '11211', CorrespondingAccountNumber: '13182', JournalMemo: 'nhan AAA', DebitAmount: 40_000 },
+        ];
+      if (name === 'TongHopKho')
+        return [
+          {
+            InventoryItemCode: 'AAA',
+            InventoryItemName: 'AAA',
+            ClosingQuantity: 100,
+            ClosingAmount: 1_000_000,
+            InwardAmount: 200_000,
+            OutwardAmount: 50_000,
+            MarketAmount: 1_200_000,
+          },
+        ];
+      return [];
+    },
+  };
   const mod = await Test.createTestingModule({ imports: [FundcoreCoreModule.forRoot()] })
     .overrideProvider(BRAVO_READ_PORT)
     .useValue(fakeBravo)
     .overrideProvider(FLEX_REPORT_PORT)
     .useValue(fakeFlex)
+    .overrideProvider(MISA_READ_PORT)
+    .useValue(fakeMisa)
     .compile();
   const app = await mod.init();
   close = () => app.close();
@@ -446,5 +487,14 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     const pl7 = await reports.run('tcam.pl7', { date: '2026-09-30', productType: 'ALL' }, admin, today);
     expect(rowsOf(pl7, 'customers').length).toBeGreaterThanOrEqual(1);
     expect(rowsOf(pl7, 'summary').find((r) => r.key === 'totalCN' || r.key === 'totalTC')).toBeTruthy();
+  });
+  it('F1 TCIF nav-daily + F8 xnt/pro-trade (Misa fake)', async () => {
+    const nav = await reports.run('tcif.nav-daily', { date: '2026-09-30' }, admin, today);
+    expect(rowsOf(nav, 'nav').find((r) => r.key === 'tongTSQuanLy')).toBeTruthy();
+    expect(vnd(rowsOf(nav, 'nav').find((r) => r.key === 'phaiThuCoTuc')?.value)).toBe(60_000);
+    const xnt = await reports.run('tcif.xnt', { date: '2026-09-30' }, admin, today);
+    expect(rowsOf(xnt, 'xnt')[0]?.itemCode).toBe('AAA');
+    const pt = await reports.run('tcif.pro-trade', { date: '2026-09-30' }, admin, today);
+    expect(vnd(rowsOf(pt, 'summary').find((r) => r.key === 'totalEndingCost')?.value)).toBe(1_000_000);
   });
 });
