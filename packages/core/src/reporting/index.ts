@@ -5,6 +5,11 @@ export { type PeriodCloseRecord, PeriodCloseService } from './application/period
 export type { ExportedFile, ReportContext, ReportHandler } from './application/report-handler';
 export { ReportingFacade, type RunOptions } from './application/reporting.facade';
 export { type FeeRun, type QldmFeeRun, TcamFeeService } from './application/tcam-fee.service';
+export {
+  isNavReportFinUser,
+  NAV_REPORT_FIN_ROLES,
+  TcamNavReportService,
+} from './application/tcam-nav-report.service';
 export { type TcgfNavManualRecord, TcgfNavManualService } from './application/tcgf-nav-manual.service';
 export { ALL_CUSTOMERS, type CustomerScope, scopeOf } from './domain/customer-scope';
 export { formatCell, formatDecimalVi, isNumericColumn } from './domain/format';

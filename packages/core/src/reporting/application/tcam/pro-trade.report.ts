@@ -1,4 +1,4 @@
-import { Decimal } from '@fundcore/kernel';
+import { type BusinessDate, Decimal } from '@fundcore/kernel';
 import { Inject, Injectable } from '@nestjs/common';
 import type ExcelJS from 'exceljs';
 import {
@@ -8,7 +8,12 @@ import {
   type FinsupportReadPort,
 } from '../../../integration';
 import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '../../domain/report-model';
-import { computeProTrade, REALIZED_ACCOUNT_PAIRS, sumRealizedMonth } from '../../domain/tcam/pro-trade';
+import {
+  computeProTrade,
+  type ProTradeResult,
+  REALIZED_ACCOUNT_PAIRS,
+  sumRealizedMonth,
+} from '../../domain/tcam/pro-trade';
 import { loadTemplate, TEMPLATES, THIN_BORDER, XLSX_CONTENT_TYPE } from '../../infra/export/templates';
 import { NUMFMT_MONEY } from '../../infra/export/xlsx.exporter';
 import type { ExportedFile, ReportContext, ReportHandler } from '../report-handler';
@@ -42,10 +47,8 @@ export class TcamProTradeReport implements ReportHandler {
     @Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort,
   ) {}
 
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const date = parseDate(params.date, 'Ngày', ctx.clock.today);
-    if ((await ctx.scope()).kind !== 'all')
-      return result(this.definition, {}, [], { warnings: ['Báo cáo Pro.trade chỉ dành cho admin'] });
+  /** Tính Pro.trade TCAM cho ngày (dùng chung với C3 NAV report – summaryPortfolio) */
+  async compute(date: BusinessDate): Promise<ProTradeResult> {
     const y = Number(date.iso.slice(0, 4));
     const month = Number(date.iso.slice(5, 7));
     const fDate = `${date.iso.slice(0, 7)}-01`;
@@ -82,7 +85,7 @@ export class TcamProTradeReport implements ReportHandler {
       this.fs.listSymbolBranches([...new Set([...symbols, ...voucherSymbols])]),
       symbols.includes('TCGF') ? this.fs.findTcgfUnitNav(dateInt) : Promise.resolve(null),
     ]);
-    const r = computeProTrade({
+    return computeProTrade({
       inventory,
       vouchers,
       inventoryTd,
@@ -92,6 +95,15 @@ export class TcamProTradeReport implements ReportHandler {
       tcgfUnitNav: tcgf ? new Decimal(tcgf) : null,
       monthRealized: monthListings.map(sumRealizedMonth),
     });
+  }
+
+  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
+    const date = parseDate(params.date, 'Ngày', ctx.clock.today);
+    if ((await ctx.scope()).kind !== 'all')
+      return result(this.definition, {}, [], { warnings: ['Báo cáo Pro.trade chỉ dành cho admin'] });
+    const r = await this.compute(date);
+    const y = Number(date.iso.slice(0, 4));
+    const months = r.months.map((_, i) => ({ to: `${y}-${pad(i + 1)}-${pad(lastDay(y, i + 1))}` }));
     const rows: ReportRow[] = r.rows.map((x) => ({
       symbol: x.symbol,
       index: x.index,

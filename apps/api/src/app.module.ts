@@ -8,6 +8,7 @@ import { JobsController } from './controllers/jobs.controller';
 import { PeriodCloseController } from './controllers/period-close.controller';
 import { ReferenceController } from './controllers/reference.controller';
 import { ReportsApiController, ReportsPageController } from './controllers/reports.controller';
+import { TcamNavReportController } from './controllers/tcam-nav-report.controller';
 import { TcgfNavManualController } from './controllers/tcgf-nav-manual.controller';
 
 @Module({
@@ -20,6 +21,7 @@ import { TcgfNavManualController } from './controllers/tcgf-nav-manual.controlle
     PeriodCloseController,
     DataCheckController,
     TcgfNavManualController,
+    TcamNavReportController,
     ReportsApiController,
     ReportsPageController,
   ],

@@ -19,7 +19,6 @@ import {
   TcamEkycEsignReport,
   TcamKqhdkdBalanceReport,
   TcamKsnbReport,
-  TcamNavReportCfoReport,
   TcamQtrrReport,
   TcamReportIcReport,
 } from './application/tcam/cfo.reports';
@@ -30,6 +29,7 @@ import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './app
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
 import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customers.report';
+import { TcamNavReportCfoReport } from './application/tcam/nav-report-cfo.report';
 import { TcamOpexReport } from './application/tcam/opex.report';
 import { TcamCustomerOverviewReport, TcamNavByMonthReport } from './application/tcam/overview.reports';
 import { TcamPcrtReport } from './application/tcam/pcrt.report';
@@ -48,6 +48,7 @@ import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report'
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamXntReport } from './application/tcam/xnt.report';
 import { TcamFeeService } from './application/tcam-fee.service';
+import { TcamNavReportService } from './application/tcam-nav-report.service';
 import { TcgfCommissionReport, TcgfLimitedIndicatorsReport } from './application/tcgf/commission.report';
 import { TcgfKqhdkdReport, TcgfNavCcqReport, TcgfTradingResultReport } from './application/tcgf/extra.reports';
 import { TcgfInvestorCcqReport } from './application/tcgf/investor-ccq.report';
@@ -69,6 +70,12 @@ import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 import { TCAM_CUSTODIAN_MODEL, TcamCustodianNameSchema } from './infra/schemas/tcam-custodian-name.schema';
+import {
+  TCAM_NAV_REPORT_SETTING_MODEL,
+  TCAM_NAV_REPORT_SNAPSHOT_MODEL,
+  TcamNavReportSettingSchema,
+  TcamNavReportSnapshotSchema,
+} from './infra/schemas/tcam-nav-report.schema';
 import { TCAM_OPEX_DEPT_MODEL, TcamOpexDeptSettingSchema } from './infra/schemas/tcam-opex-dept-setting.schema';
 import { TCGF_CTV_DEFAULT_MODEL, TcgfCtvDefaultSettingSchema } from './infra/schemas/tcgf-ctv-default-setting.schema';
 import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
@@ -156,6 +163,8 @@ export const REPORT_HANDLER_CLASSES = [
       { name: TCGF_CTV_DEFAULT_MODEL, schema: TcgfCtvDefaultSettingSchema },
       { name: TCAM_CUSTODIAN_MODEL, schema: TcamCustodianNameSchema },
       { name: TCAM_OPEX_DEPT_MODEL, schema: TcamOpexDeptSettingSchema },
+      { name: TCAM_NAV_REPORT_SETTING_MODEL, schema: TcamNavReportSettingSchema },
+      { name: TCAM_NAV_REPORT_SNAPSHOT_MODEL, schema: TcamNavReportSnapshotSchema },
     ]),
     IntegrationModule,
     ReferenceModule,
@@ -167,6 +176,7 @@ export const REPORT_HANDLER_CLASSES = [
     TcifProTradeService,
     DataCheckService,
     TcgfNavManualService,
+    TcamNavReportService,
     ...REPORT_HANDLER_CLASSES,
     {
       provide: REPORT_HANDLERS,
@@ -175,6 +185,13 @@ export const REPORT_HANDLER_CLASSES = [
     },
     ReportingFacade,
   ],
-  exports: [PeriodCloseService, DataCheckService, TcgfNavManualService, ReportingFacade, TcamFeeService],
+  exports: [
+    PeriodCloseService,
+    DataCheckService,
+    TcgfNavManualService,
+    TcamNavReportService,
+    ReportingFacade,
+    TcamFeeService,
+  ],
 })
 export class ReportingModule {}

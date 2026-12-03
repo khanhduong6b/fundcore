@@ -43,41 +43,6 @@ export class TcamEkycEsignReport implements ReportHandler {
   }
 }
 
-/** C3 – NAV report setting/confirm (đọc nav reports). */
-@Injectable()
-export class TcamNavReportCfoReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcam.nav-report-cfo',
-    code: 'C3',
-    fund: 'TCAM',
-    title: 'TCAM – NAV report (CFO)',
-    description: 'Port nav-report: đọc tcam_qlts_nav_report theo ngày.',
-    legacyRoutes: ['GET /cfo/tcam/nav-report'],
-    params: [P_DATE],
-    exports: ['xlsx'],
-    sources: ['FINSUPPORT'],
-  };
-  constructor(@Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const date = parseDate(params.date, 'Ngày', ctx.clock.today);
-    const rows = await this.fs.listNavReportsByDate(date.toDateInt());
-    return result(this.definition, { date: date.iso }, [
-      {
-        key: 'nav',
-        title: `NAV report ${date.iso}`,
-        columns: [col('customerCode', 'KH'), col('nav', 'NAV', 'decimal', 0), col('dateInt', 'Ngày', 'decimal', 0)],
-        rows: rows.map((r) => ({
-          customerCode: String(
-            (r as { customerCode?: string }).customerCode ?? (r as { clientId?: string }).clientId ?? '',
-          ),
-          nav: String((r as { nav?: string; newNav?: string }).nav ?? (r as { newNav?: string }).newNav ?? '0'),
-          dateInt: String((r as { dateInt?: number }).dateInt ?? date.toDateInt()),
-        })),
-      },
-    ]);
-  }
-}
-
 /** C4 – BC KQKD gửi IC (không email). */
 @Injectable()
 export class TcamReportIcReport implements ReportHandler {
