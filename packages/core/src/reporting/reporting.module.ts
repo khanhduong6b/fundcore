@@ -55,9 +55,10 @@ import {
   TcgfNavCcqReport,
   TcgfTradingResultReport,
 } from './application/tcgf/extra.reports';
-import { TcgfInvestorCcqReport, TcgfProTradeReport } from './application/tcgf/investor-ccq.report';
+import { TcgfInvestorCcqReport } from './application/tcgf/investor-ccq.report';
 import { TcgfMonthlyReport } from './application/tcgf/monthly.report';
 import { TcgfNavDailyReport } from './application/tcgf/nav-daily.report';
+import { TcgfProTradeReport } from './application/tcgf/pro-trade.report';
 import { TcgfWeeklyReport } from './application/tcgf/weekly.report';
 import { TcgfXntCcqReport, TcgfXntReport } from './application/tcgf/xnt.report';
 import { TcgfNavManualService } from './application/tcgf-nav-manual.service';

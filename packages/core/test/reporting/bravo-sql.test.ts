@@ -11,7 +11,7 @@ describe('Bravo runner chỉ đọc', () => {
   });
   it('danh sách cho phép gồm exec usp_* hoặc SELECT cố định', () => {
     for (const [name, q] of Object.entries(BRAVO_REPORT_SQL)) {
-      if (name === 'InvestorCcqTrans') {
+      if (name === 'InvestorCcqTrans' || name === 'LaiLoCoTucTCGF') {
         expect(q.trim().toLowerCase().startsWith('select')).toBe(true);
         continue;
       }

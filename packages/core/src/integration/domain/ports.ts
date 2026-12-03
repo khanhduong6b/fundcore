@@ -65,6 +65,10 @@ export interface BravoReportParams {
   TongHopNhapXuatTonTCGF: { fromDate: IsoDate; toDate: IsoDate };
   /** SELECT B30FundCertificatesTrading (TCGF NĐT CCQ) – CreatedAt window ISO datetime */
   InvestorCcqTrans: { fromDateTime: string; toDateTimeExclusive: string };
+  /** = crawlTongHopXuatNhapTonTCGF: cùng proc E01 nhưng KHÔNG lọc IsGroup (finsupport trả recordset nguyên) */
+  TongHopNhapXuatTonTCGFRaw: { fromDate: IsoDate; toDate: IsoDate };
+  /** = getLaiLoCoTuc_TCGF: SELECT B30AccDoc cổ tức (Loaicp=2, TD, E01) */
+  LaiLoCoTucTCGF: { fromDate: IsoDate; toDate: IsoDate };
 }
 
 export type BravoReportName = keyof BravoReportParams;

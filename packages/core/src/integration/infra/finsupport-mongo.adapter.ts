@@ -53,6 +53,7 @@ export const FINSUPPORT_COLLECTIONS = {
   tcgfNav: 'tcsc_fin_tcgf_navs',
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   fiinTradingData: 'tcsc_fiin_trading_datas',
+  tcgfDanhMuc: 'tcgf_danh_mucs',
   tcgfCdktDaily: 'tcsc_fin_tcgf_candoiketoan_datebydates',
   tcgfXntDaily: 'tcsc_fin_tcgf_tonghopnhapxuatton_datebydates',
   tcifAccountBalance: 'tcam_tcif_account_balances',
@@ -439,6 +440,14 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
   async listTcgfXntDaily(dateInt: number) {
     return this.col(FINSUPPORT_COLLECTIONS.tcgfXntDaily)
       .find({ dateInt }, { projection: { _id: 0, createdAt: 0, updatedAt: 0 } })
+      .toArray();
+  }
+
+  async listTcgfDanhMuc(fromDateInt: number, toDateInt: number, sellOnly: boolean) {
+    const q: Record<string, unknown> = { dateInt: { $gte: fromDateInt, $lte: toDateInt } };
+    if (sellOnly) q.deliveryQuantity = { $ne: 0, $exists: true };
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfDanhMuc)
+      .find(q, { projection: { _id: 0 } })
       .toArray();
   }
 

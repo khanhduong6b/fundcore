@@ -255,6 +255,12 @@ export interface FinsupportReadPort {
   listTcgfCdktDaily(fromDateInt: number, toDateInt: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** tcsc_fin_tcgf_tonghopnhapxuatton_datebydates của một ngày */
   listTcgfXntDaily(dateInt: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcgf_danh_mucs (job danh mục TCGF): dateInt trong [from, to]; sellOnly = deliveryQuantity $exists & $ne 0 */
+  listTcgfDanhMuc(
+    fromDateInt: number,
+    toDateInt: number,
+    sellOnly: boolean,
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(
