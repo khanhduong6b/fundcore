@@ -51,6 +51,8 @@ export const FINSUPPORT_COLLECTIONS = {
   stockTradingData: 'tcsc_stock_trading_data',
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
+  tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
+  tcgfNavManualInput: 'tcsc_fin_tcgf_nav_report_manualinputs',
   bravoStockPortfolio: 'tcam_qlts_bravo_stockportfolios',
   flexStockPortfolio: 'tcam_qlts_flex_stockportfolios',
   manualCbFactor: 'tcam_qlts_manual_cbfactors',
@@ -330,6 +332,26 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       symbol: String(d.symbol ?? ''),
       branchLevel2: legacyString(d.BranchLevel2),
       index: legacyString(d.index),
+    }));
+  }
+
+  async listTcgfUnitNavs() {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcgfNav).find({}).sort({ dateInt: -1 }).toArray();
+    return docs.map((d) => ({ dateInt: legacyInt(d.dateInt), unitNav: legacyDecimal(d.UnitNAV ?? d.UnitNav) }));
+  }
+
+  async listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfXuatNhapTonCcq)
+      .find({ dateInt: { $gte: fromDateInt, $lte: toDateInt } })
+      .toArray();
+  }
+
+  async listTcgfNavManualInputs(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcgfNavManualInput).find({ dateInt }).toArray();
+    return docs.map((d) => ({
+      inputKey: String(d.inputKey ?? ''),
+      value: legacyDecimal(d.value),
+      label: legacyString(d.label),
     }));
   }
 

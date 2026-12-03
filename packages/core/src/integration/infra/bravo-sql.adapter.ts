@@ -33,11 +33,16 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
     "exec usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_AccountLevel = 9, @_BranchCode = 'A02'",
   BaoCaoChiTietHopDongDauTu:
     "exec [dbo].[usp_Kqt_BaoCaoChiTietHopDongDauTu] @_DocDate2 = @toDate, @_BranchCode = 'A02'",
+  CanDoiTaiKhoanTCGF:
+    "exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=5, @_BranchCode='E01'",
+  TongHopNhapXuatTonTCGF:
+    "exec usp_Vcd_TongHopNhapXuatTon @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_branchCode = 'E01'",
 };
 const GROUP_FILTERED: ReadonlySet<BravoReportName> = new Set([
   'TongHopNhapXuatTon',
   'TongHopNhapXuatTonCK',
   'CanDoiTaiKhoanNgoaiBang',
+  'TongHopNhapXuatTonTCGF',
 ]);
 const ALLOWED_EXEC = new Set(Object.values(BRAVO_REPORT_SQL));
 

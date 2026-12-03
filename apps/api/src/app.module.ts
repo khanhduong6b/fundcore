@@ -2,6 +2,7 @@ import { AuthGuard, FundcoreCoreModule } from '@fundcore/core';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { DashboardController } from './controllers/dashboard.controller';
+import { DataCheckController } from './controllers/data-check.controller';
 import { HealthController } from './controllers/health.controller';
 import { JobsController } from './controllers/jobs.controller';
 import { PeriodCloseController } from './controllers/period-close.controller';
@@ -16,6 +17,7 @@ import { ReportsApiController, ReportsPageController } from './controllers/repor
     ReferenceController,
     JobsController,
     PeriodCloseController,
+    DataCheckController,
     ReportsApiController,
     ReportsPageController,
   ],

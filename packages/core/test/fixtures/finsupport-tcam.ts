@@ -281,6 +281,9 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
     { dateInt: di('2026-09-29'), UnitNAV: 11000.456 },
     { dateInt: di('2026-10-01'), UnitNAV: 99999 },
   ]);
+  await db
+    .collection(C.tcgfXuatNhapTonCcq)
+    .insertMany([{ dateInt: di('2026-09-30'), ItemCode: 'CCQ1', CloseInventory: 1000 }]);
   await db.collection(C.allocation).insertMany([
     {
       dateInt: di('2026-09-30'),

@@ -497,4 +497,14 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     const pt = await reports.run('tcif.pro-trade', { date: '2026-09-30' }, admin, today);
     expect(vnd(rowsOf(pt, 'summary').find((r) => r.key === 'totalEndingCost')?.value)).toBe(1_000_000);
   });
+  it('G4/G9 TCGF + Q23 data-check uploads list', async () => {
+    const xnt = await reports.run('tcgf.xnt', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, today);
+    expect(rowsOf(xnt, 'xnt')[0]?.itemCode).toBe('AAA');
+    const ccq = await reports.run('tcgf.xnt-ccq', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, today);
+    expect(rowsOf(ccq, 'ccq').length).toBeGreaterThanOrEqual(1);
+    const nav = await reports.run('tcgf.nav-daily', { date: '2026-09-30' }, admin, today);
+    expect(rowsOf(nav, 'balance').length).toBeGreaterThanOrEqual(1);
+    const dc = await reports.run('tcam.data-check-uploads', {}, admin, today);
+    expect(dc.tables[0]?.key).toBe('uploads');
+  });
 });

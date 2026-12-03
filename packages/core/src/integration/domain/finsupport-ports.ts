@@ -201,6 +201,11 @@ export interface FinsupportReadPort {
   ): Promise<{ symbol: string; branchLevel2: string | null; index: string | null }[]>;
   /** UnitNAV CCQ TCGF gần nhất <= ngày (tcsc_fin_tcgf_nav, trường UnitNAV như finsupport đọc) */
   findTcgfUnitNav(dateIntLte: number): Promise<DecimalString | null>;
+  listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
+  listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
+  listTcgfNavManualInputs(
+    dateInt: number,
+  ): Promise<{ readonly inputKey: string; readonly value: DecimalString; readonly label: string | null }[]>;
   /** danh mục CK của khách lưu từ Bravo (tcam_qlts_bravo_stockportfolio) */
   listBravoStockPortfolio(dateInt: number, customerCode?: string): Promise<LegacyStockHolding[]>;
   listAllocations(dateInt: number): Promise<LegacyAllocation[]>;

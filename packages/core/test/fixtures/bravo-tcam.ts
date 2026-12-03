@@ -86,4 +86,11 @@ export const BRAVO_TCAM_REPORTS: { readonly [N in BravoReportName]: BravoRow[] }
   BaoCaoChiTietHopDongDauTu: [
     { CustomerId: 'C002', CustomerCode: 'KH002', CustomerName: 'Khách hàng Hai', LoanOriginalAmount: 10_000_000 },
   ],
+
+  CanDoiTaiKhoanTCGF: [
+    { Account: '111', AccountName: 'Tiền mặt', ClosingDebitAmount: 1_000_000, ClosingCreditAmount: 0 },
+  ],
+  TongHopNhapXuatTonTCGF: [
+    { ItemCode: 'AAA', ItemName: 'AAA', CloseInventory: 10, CloseAmount: 100_000, IsGroup: false },
+  ],
 };

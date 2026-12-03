@@ -57,6 +57,10 @@ export interface BravoReportParams {
   CanDoiTaiKhoanNgoaiBang: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kqt_BaoCaoChiTietHopDongDauTu (PL7) */
   BaoCaoChiTietHopDongDauTu: { toDate: IsoDate };
+  /** TCGF BranchCode E01 – cân đối TK */
+  CanDoiTaiKhoanTCGF: { fromDate: IsoDate; toDate: IsoDate };
+  /** TCGF BranchCode E01 – xuất nhập tồn */
+  TongHopNhapXuatTonTCGF: { fromDate: IsoDate; toDate: IsoDate };
 }
 
 export type BravoReportName = keyof BravoReportParams;
