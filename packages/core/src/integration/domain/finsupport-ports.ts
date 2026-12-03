@@ -261,6 +261,26 @@ export interface FinsupportReadPort {
     toDateInt: number,
     sellOnly: boolean,
   ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcsc_fin_tcgf_investor_balances ngày: cặp (source_code_history, investor_number) duy nhất, trừ 889/085/FPLATFORM */
+  listTcgfInvestorSources(dateInt: number): Promise<readonly { readonly source: string; readonly investor: string }[]>;
+  /** tcsc_fin_tcgf_baocaotonghopndtccqs [from, to]: NAV theo NĐT/ngày */
+  listTcgfNdtCcqNav(fromDateInt: number, toDateInt: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcsc_fin_tcgf_investorccqtrans [from, to] (activeOnly → IsActive: true): S_ManagementFee */
+  listTcgfInvestorCcqTransFees(
+    fromDateInt: number,
+    toDateInt: number,
+    activeOnly: boolean,
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcam_qlts_tcgf_ctv_settings findOne({}) */
+  getTcgfCtvSetting(): Promise<Readonly<Record<string, unknown>> | null>;
+  /** tcam_qlts_tcgf_ctv_fee_datas / _details đã chốt (isLatest) của tháng */
+  listTcgfCtvFeeData(
+    year: number,
+    month: number,
+    detail: boolean,
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcsc_fin_tcgf_limitedindicators_dailies findOne({dateInt}) */
+  findTcgfLimitedIndicators(dateInt: number): Promise<Readonly<Record<string, unknown>> | null>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(

@@ -54,6 +54,13 @@ export const FINSUPPORT_COLLECTIONS = {
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   fiinTradingData: 'tcsc_fiin_trading_datas',
   tcgfDanhMuc: 'tcgf_danh_mucs',
+  tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
+  tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
+  tcgfInvestorCcqTrans: 'tcsc_fin_tcgf_investorccqtrans',
+  tcgfCtvSetting: 'tcam_qlts_tcgf_ctv_settings',
+  tcgfCtvFeeData: 'tcam_qlts_tcgf_ctv_fee_datas',
+  tcgfCtvFeeDataDetail: 'tcam_qlts_tcgf_ctv_fee_data_details',
+  tcgfLimitedIndicators: 'tcsc_fin_tcgf_limitedindicators_dailies',
   tcgfCdktDaily: 'tcsc_fin_tcgf_candoiketoan_datebydates',
   tcgfXntDaily: 'tcsc_fin_tcgf_tonghopnhapxuatton_datebydates',
   tcifAccountBalance: 'tcam_tcif_account_balances',
@@ -449,6 +456,50 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     return this.col(FINSUPPORT_COLLECTIONS.tcgfDanhMuc)
       .find(q, { projection: { _id: 0 } })
       .toArray();
+  }
+
+  async listTcgfInvestorSources(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcgfInvestorBalance)
+      .aggregate([
+        { $match: { date_int: dateInt, source_code_history: { $nin: ['889', '085', 'FPLATFORM'] } } },
+        { $group: { _id: { source_code_history: '$source_code_history', investor_number: '$investor_number' } } },
+      ])
+      .toArray();
+    return docs.map((d) => {
+      const id = d._id as { source_code_history?: unknown; investor_number?: unknown };
+      return { source: String(id.source_code_history ?? ''), investor: String(id.investor_number ?? '') };
+    });
+  }
+
+  async listTcgfNdtCcqNav(fromDateInt: number, toDateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfNdtCcq)
+      .find(
+        { dateInt: { $gte: fromDateInt, $lte: toDateInt } },
+        { projection: { _id: 0, NAV: 1, InvestorAccount: 1, dateInt: 1 } },
+      )
+      .toArray();
+  }
+
+  async listTcgfInvestorCcqTransFees(fromDateInt: number, toDateInt: number, activeOnly: boolean) {
+    const q: Record<string, unknown> = { dateInt: { $gte: fromDateInt, $lte: toDateInt } };
+    if (activeOnly) q.IsActive = true;
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfInvestorCcqTrans)
+      .find(q, { projection: { _id: 0, S_ManagementFee: 1, InvestorAccount: 1, dateInt: 1 } })
+      .toArray();
+  }
+
+  async getTcgfCtvSetting() {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfCtvSetting).findOne({}, { projection: { _id: 0 } });
+  }
+
+  async listTcgfCtvFeeData(year: number, month: number, detail: boolean) {
+    return this.col(detail ? FINSUPPORT_COLLECTIONS.tcgfCtvFeeDataDetail : FINSUPPORT_COLLECTIONS.tcgfCtvFeeData)
+      .find({ year, month, isLatest: true }, { projection: { _id: 0 } })
+      .toArray();
+  }
+
+  async findTcgfLimitedIndicators(dateInt: number) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfLimitedIndicators).findOne({ dateInt }, { projection: { _id: 0 } });
   }
 
   async listTcgfUnitNavs() {

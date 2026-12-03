@@ -48,13 +48,8 @@ import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report'
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamXntReport } from './application/tcam/xnt.report';
 import { TcamFeeService } from './application/tcam-fee.service';
-import {
-  TcgfCommissionReport,
-  TcgfKqhdkdReport,
-  TcgfLimitedIndicatorsReport,
-  TcgfNavCcqReport,
-  TcgfTradingResultReport,
-} from './application/tcgf/extra.reports';
+import { TcgfCommissionReport, TcgfLimitedIndicatorsReport } from './application/tcgf/commission.report';
+import { TcgfKqhdkdReport, TcgfNavCcqReport, TcgfTradingResultReport } from './application/tcgf/extra.reports';
 import { TcgfInvestorCcqReport } from './application/tcgf/investor-ccq.report';
 import { TcgfMonthlyReport } from './application/tcgf/monthly.report';
 import { TcgfNavDailyReport } from './application/tcgf/nav-daily.report';
@@ -73,6 +68,7 @@ import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report
 import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
+import { TCGF_CTV_DEFAULT_MODEL, TcgfCtvDefaultSettingSchema } from './infra/schemas/tcgf-ctv-default-setting.schema';
 import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
 import {
   TCIF_PERF_BASELINE_MODEL,
@@ -155,6 +151,7 @@ export const REPORT_HANDLER_CLASSES = [
       { name: DATA_CHECK_UPLOAD_MODEL, schema: DataCheckUploadSchema },
       { name: TCGF_NAV_MANUAL_MODEL, schema: TcgfNavManualSchema },
       { name: TCIF_PERF_BASELINE_MODEL, schema: TcifPerformanceBaselineSchema },
+      { name: TCGF_CTV_DEFAULT_MODEL, schema: TcgfCtvDefaultSettingSchema },
     ]),
     IntegrationModule,
     ReferenceModule,
