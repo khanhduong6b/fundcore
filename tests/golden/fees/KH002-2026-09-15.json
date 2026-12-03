@@ -1,0 +1,46 @@
+{
+  "name": "TCAM-QLDM KH002-2026-09-15: nạp thêm và rút vốn",
+  "calculator": "tcam.fees",
+  "businessDate": "2026-09-15",
+  "source": {
+    "system": "finsupport-oracle",
+    "note": "dữ liệu tổng hợp ẩn danh; expected = công thức float finsupport, Math.round"
+  },
+  "rounding": "VND",
+  "input": {
+    "nav": "3412345678.9",
+    "rates": {
+      "profitsHopeRate": "0.1",
+      "managementFeeRate": "0.02",
+      "resultsBonusRate": "0.25"
+    },
+    "endDate": "2026-09-15",
+    "roundProfitHopePerLine": false,
+    "lines": [
+      {
+        "amount": "2000000000",
+        "expenseCode": "NB101",
+        "docDate": "2026-02-02"
+      },
+      {
+        "amount": "1500000000",
+        "expenseCode": "NB102",
+        "docDate": "2026-04-15"
+      },
+      {
+        "amount": "-300000000",
+        "expenseCode": "NB201",
+        "docDate": "2026-07-01"
+      }
+    ]
+  },
+  "expected": {
+    "totalDeposit": "3200000000",
+    "totalProfit": "212345679",
+    "profitHope": "180794521",
+    "excessProfit": "31551158",
+    "resultFee": "7887790",
+    "managementFee": "36158904",
+    "totalFee": "44046694"
+  }
+}

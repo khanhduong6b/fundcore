@@ -5,10 +5,18 @@ import { DashboardController } from './controllers/dashboard.controller';
 import { HealthController } from './controllers/health.controller';
 import { JobsController } from './controllers/jobs.controller';
 import { ReferenceController } from './controllers/reference.controller';
+import { ReportsApiController, ReportsPageController } from './controllers/reports.controller';
 
 @Module({
   imports: [FundcoreCoreModule.forRoot()],
-  controllers: [HealthController, DashboardController, ReferenceController, JobsController],
+  controllers: [
+    HealthController,
+    DashboardController,
+    ReferenceController,
+    JobsController,
+    ReportsApiController,
+    ReportsPageController,
+  ],
   providers: [{ provide: APP_GUARD, useExisting: AuthGuard }],
 })
 export class AppModule {}

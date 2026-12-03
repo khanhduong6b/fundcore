@@ -100,3 +100,66 @@ th {
   font-size: 12px;
   padding: 24px;
 }
+.muted {
+  color: var(--muted);
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.table th,
+.table td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table tr.total td {
+  font-weight: 700;
+  background: #f2f4f7;
+}
+.scroll {
+  overflow-x: auto;
+}
+.params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.params label {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 4px;
+}
+.params input,
+.params select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.params button,
+.btn {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--brand);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+.alert {
+  padding: 10px 12px;
+  background: #fdecec;
+  color: #8a1c1c;
+  border-radius: 4px;
+  margin: 8px 0;
+}

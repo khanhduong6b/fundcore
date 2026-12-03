@@ -1,0 +1,24 @@
+extends ../layout
+
+block content
+  h1 Báo cáo
+  p.muted Báo cáo port từ finsupport. Mã (Q/F/G…) khớp với docs/reports-inventory.md.
+  each group in funds
+    section.card
+      h2= group.fund
+      table.table
+        thead
+          tr
+            th Mã
+            th Báo cáo
+            th Nguồn
+            th Xuất
+        tbody
+          each d in group.reports
+            tr
+              td= d.code
+              td
+                a(href=`/reports/${d.id}`)= d.title
+                .muted= d.description
+              td= d.sources.join(', ')
+              td= d.exports.join(', ')

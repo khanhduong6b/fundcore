@@ -1,0 +1,41 @@
+{
+  "name": "TCAM-QLDM KH005-2026-05-29-presumed: phí giả định đến ngày dự kiến kết thúc HĐ (làm tròn từng dòng)",
+  "calculator": "tcam.fees",
+  "businessDate": "2027-01-04",
+  "source": {
+    "system": "finsupport-oracle",
+    "note": "dữ liệu tổng hợp ẩn danh; expected = công thức float finsupport, Math.round"
+  },
+  "rounding": "VND",
+  "input": {
+    "nav": "2100000000",
+    "rates": {
+      "profitsHopeRate": "0.08",
+      "managementFeeRate": "0.015",
+      "resultsBonusRate": "0.2"
+    },
+    "endDate": "2027-01-04",
+    "roundProfitHopePerLine": true,
+    "lines": [
+      {
+        "amount": "1800000000",
+        "expenseCode": "NB101",
+        "docDate": "2026-01-05"
+      },
+      {
+        "amount": "150000000",
+        "expenseCode": "NB102",
+        "docDate": "2026-03-18"
+      }
+    ]
+  },
+  "expected": {
+    "totalDeposit": "1950000000",
+    "totalProfit": "150000000",
+    "profitHope": "153632877",
+    "excessProfit": "-3632877",
+    "resultFee": "0",
+    "managementFee": "28806164",
+    "totalFee": "28806164"
+  }
+}

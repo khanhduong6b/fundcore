@@ -1,0 +1,192 @@
+import type { DecimalString } from '@fundcore/contracts';
+
+/**
+ * Cổng đọc (READ-ONLY) dữ liệu Mongo của finsupport (collection tcam_qlts_*, tcam_tcif_*, tcsc_fin_*).
+ * - Không có phương thức ghi.
+ * - Số tiền float của finsupport được đổi sang chuỗi thập phân ngay tại adapter (DecimalString).
+ * - Ngày dạng Date của finsupport giữ nguyên thời điểm (ISO instant) để domain tái hiện đúng
+ *   cách finsupport đổi ngày (UTC hay giờ địa phương) - xem reporting/domain/legacy-date.ts.
+ */
+export type LegacyInstant = string | null;
+
+export interface LegacyContract {
+  readonly depositAccountCode: string | null;
+  readonly customerId: string | null;
+  readonly docNo: string | null;
+  readonly productType: string | null;
+  readonly startingDate: LegacyInstant;
+  readonly endingDate: LegacyInstant;
+  readonly finishedDate: LegacyInstant;
+  readonly effectiveDate: LegacyInstant;
+  readonly estimatedCompletionDate: LegacyInstant;
+}
+
+export interface LegacyCustomer {
+  readonly customerCode: string;
+  readonly customerName: string;
+  /** depositAccountCode lưu trên document khách hàng (finsupport ghi đè theo HĐ hiện hành khi lấy danh sách) */
+  readonly depositAccountCode: string | null;
+  readonly customerId: string | null;
+  readonly status: string | null;
+  readonly isQldm: boolean;
+  readonly bankAccountNo: string | null;
+  readonly email: string | null;
+  readonly language: string | null;
+  readonly contracts: readonly LegacyContract[];
+}
+
+export interface LegacyNav {
+  readonly clientId: string;
+  readonly customerCode: string;
+  readonly dateInt: number;
+  readonly nav: DecimalString;
+  readonly stockValue: DecimalString;
+  readonly stockVolume: DecimalString;
+  readonly cashValue: DecimalString;
+  /** NAV mới sau chốt sổ (chỉ có ở ngày chốt) */
+  readonly newNav: DecimalString | null;
+}
+
+export interface LegacyCashFlow {
+  readonly clientId: string | null;
+  readonly customerCode: string;
+  readonly customerName: string | null;
+  readonly expenseCode: string;
+  readonly recordType: string | null;
+  readonly dateInt: number;
+  readonly docDate: LegacyInstant;
+  readonly amount: DecimalString;
+  /** các trường khác của bản ghi v2 (Account, ExpenseCatgCode, Description, …) */
+  readonly extra: Readonly<Record<string, string | number | null>>;
+}
+
+export interface LegacyContractTerms {
+  readonly docNo: string;
+  readonly profitsHopeRate: DecimalString;
+  readonly profitsManagementRate: DecimalString;
+  readonly managementFeeRate: DecimalString;
+  readonly resultsBonusRate: DecimalString;
+  readonly effectiveDate: LegacyInstant;
+  readonly estimatedCompletionDate: LegacyInstant;
+}
+
+export interface LegacyAmountDetail {
+  readonly description: string | null;
+  readonly expenseCatgCode: string | null;
+  readonly amount: DecimalString;
+}
+
+export interface LegacyCbFactors {
+  readonly dateInt: number;
+  readonly clientId: string | null;
+  readonly customerCode: string;
+  readonly phaiThu: DecimalString;
+  readonly phaiTra: DecimalString;
+  readonly phaiThuDetails: readonly LegacyAmountDetail[];
+  readonly phaiTraDetails: readonly LegacyAmountDetail[];
+}
+
+export interface LegacyCashBalance {
+  readonly clientId: string;
+  readonly dateInt: number;
+  readonly amount: DecimalString;
+}
+
+/** Bản ghi phí đã được job finsupport tính và lưu (tcam_qlts_customer_fee / _presumedfee) */
+export interface LegacyStoredFee {
+  readonly customerCode: string | null;
+  readonly clientId: string | null;
+  readonly customerName: string | null;
+  readonly dateInt: number;
+  readonly values: Readonly<Record<string, DecimalString>>;
+  readonly listFees: readonly Readonly<Record<string, DecimalString | string | null>>[];
+}
+
+export interface LegacyTwr {
+  readonly clientId: string;
+  readonly dateInt: number;
+  /** các chỉ số số học của bản ghi TWR (twr, vnindex, prevVnindex, nav, …) dạng chuỗi thập phân */
+  readonly values: Readonly<Record<string, DecimalString>>;
+}
+
+export interface LegacyIndexPoint {
+  readonly dateInt: number;
+  readonly value: DecimalString;
+}
+
+export interface LegacyCurrentCapital {
+  readonly dateInt: number;
+  readonly total: DecimalString;
+}
+
+export interface LegacyDanhMucRow {
+  readonly clientId: string;
+  readonly customerCode: string;
+  readonly values: Readonly<Record<string, DecimalString>>;
+}
+
+export interface LegacyOption {
+  readonly value: string;
+  readonly name: string;
+}
+
+export interface CashFlowV2Query {
+  readonly fromDateInt?: number;
+  readonly toDateInt?: number;
+  readonly customerCode?: string;
+  readonly account?: string;
+  readonly expenseCatgCode?: string;
+  readonly page: number;
+  readonly size: number;
+}
+
+export interface FinsupportReadPort {
+  readonly system: 'FINSUPPORT';
+  listCustomers(): Promise<LegacyCustomer[]>;
+  findCustomer(customerCode: string): Promise<LegacyCustomer | null>;
+  getContractTerms(docNo: string): Promise<LegacyContractTerms | null>;
+  /** NAV mới nhất của khách thỏa điều kiện dateInt (eq | lt | lte) */
+  findNav(customerCode: string, dateInt: number, op: 'eq' | 'lt' | 'lte'): Promise<LegacyNav | null>;
+  /** Lần chốt sổ gần nhất (bản ghi Nav có newNav). Khóa tìm theo client_id hoặc customer_code như finsupport */
+  findLastSubmittedNav(
+    key: { clientId: string } | { customerCode: string },
+    dateInt: number,
+    op: 'lt' | 'lte',
+  ): Promise<LegacyNav | null>;
+  listNavsByDate(dateInt: number): Promise<LegacyNav[]>;
+  listCashFlows(q: {
+    customerCode: string;
+    fromDateInt?: number;
+    toDateInt: number;
+    expenseCodes?: readonly string[];
+  }): Promise<LegacyCashFlow[]>;
+  listCashFlowsV2(q: CashFlowV2Query): Promise<{ rows: LegacyCashFlow[]; total: number }>;
+  cashFlowFilterOptions(): Promise<{
+    customers: LegacyOption[];
+    accounts: LegacyOption[];
+    expenseCategories: LegacyOption[];
+  }>;
+  findCbFactors(customerCode: string, dateInt: number): Promise<LegacyCbFactors | null>;
+  listCashBalancesByDate(dateInt: number): Promise<LegacyCashBalance[]>;
+  listStoredFees(kind: 'fee' | 'presumed', q: { dateInt: number; customerCode?: string }): Promise<LegacyStoredFee[]>;
+  listTwr(clientId: string, fromDateInt: number, toDateInt: number): Promise<LegacyTwr[]>;
+  findTwrAt(pairs: readonly { clientId: string; dateInt: number }[]): Promise<LegacyTwr[]>;
+  listIndex(symbol: string, fromDateInt: number, toDateInt: number): Promise<LegacyIndexPoint[]>;
+  listCurrentCapital(fromDateInt: number, toDateInt: number): Promise<LegacyCurrentCapital[]>;
+  /** tcam_qlts_report_data.danhMuc của ngày (do job finsupport lưu) */
+  getDanhMucSnapshot(dateInt: number): Promise<LegacyDanhMucRow[] | null>;
+  listGroupNames(): Promise<string[]>;
+  /** client_id khách hàng user được xem (GroupAccess.staffs chứa id user finsupport tìm theo email) */
+  getAccessCustomerIds(email: string): Promise<string[]>;
+  /** Ngưỡng cảnh báo tỷ trọng GD theo CTCK (tcsc_fin_tcam_config_report, WARNING_OVER_THRESHOLD) */
+  getTransValueThresholds(): Promise<{ securityCode: string; threshold: DecimalString }[]>;
+}
+
+export const FINSUPPORT_READ_PORT = Symbol('FINSUPPORT_READ_PORT');
+
+export class SourceNotConfiguredError extends Error {
+  constructor(system: string, envKey: string) {
+    super(`${system} chưa được cấu hình (đặt ${envKey}); báo cáo này cần dữ liệu từ ${system}`);
+    this.name = 'SourceNotConfiguredError';
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "TCAM-QLDM KH006-2026-12-01-qldm: chốt sổ: NB101 tổng hợp từ NAV mới lần trước",
+  "calculator": "tcam.fees",
+  "businessDate": "2026-12-01",
+  "source": {
+    "system": "finsupport-oracle",
+    "note": "dữ liệu tổng hợp ẩn danh; expected = công thức float finsupport, Math.round"
+  },
+  "rounding": "VND",
+  "input": {
+    "nav": "4050000000",
+    "rates": {
+      "profitsHopeRate": "0.08",
+      "managementFeeRate": "0.015",
+      "resultsBonusRate": "0.2"
+    },
+    "endDate": "2026-12-01",
+    "roundProfitHopePerLine": false,
+    "lines": [
+      {
+        "amount": "3700000000",
+        "expenseCode": "NB101",
+        "docDate": "2026-06-02"
+      },
+      {
+        "amount": "100000000",
+        "expenseCode": "NB102",
+        "docDate": "2026-09-09"
+      }
+    ]
+  },
+  "expected": {
+    "totalDeposit": "3800000000",
+    "totalProfit": "250000000",
+    "profitHope": "150246575",
+    "excessProfit": "99753425",
+    "resultFee": "19950685",
+    "managementFee": "28171233",
+    "totalFee": "48121918"
+  }
+}

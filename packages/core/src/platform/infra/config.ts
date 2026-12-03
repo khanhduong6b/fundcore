@@ -15,6 +15,26 @@ const schema = z.object({
   OIDC_CLIENT_ID: z.string().optional(),
   FLEX_MODE: z.enum(['stub', 'live']).default('stub'),
   JOB_SYNC_BUSINESS_DAYS_CRON: z.string().default('0 6 * * 1-5'),
+  /** Nguồn dữ liệu finsupport (Mongo, chỉ đọc). off = không cấu hình, báo cáo phụ thuộc sẽ báo lỗi rõ ràng */
+  FINSUPPORT_MODE: z.enum(['off', 'mongo']).default('off'),
+  FINSUPPORT_MONGODB_URI: z.string().optional(),
+  /** Múi giờ server finsupport dùng khi đổi Date -> YYYYMMDD (TimeUtil.getDateISO) */
+  FINSUPPORT_LEGACY_TZ: z.string().default('Asia/Ho_Chi_Minh'),
+  FINSUPPORT_USERS_COLLECTION: z.string().default('users'),
+  /** Bravo SQL Server (chỉ SELECT/view) */
+  BRAVO_MODE: z.enum(['off', 'sql']).default('off'),
+  BRAVO_SQL_HOST: z.string().optional(),
+  BRAVO_SQL_PORT: z.coerce.number().int().positive().default(1433), // allow-number
+  BRAVO_SQL_DATABASE: z.string().optional(),
+  BRAVO_SQL_USER: z.string().optional(),
+  BRAVO_SQL_PASSWORD: z.string().optional(),
+  BRAVO_SQL_ENCRYPT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  BRAVO_TCAM_BRANCH_CODE: z.string().default('A02'),
+  /** PDF: đường dẫn Chrome/Edge có sẵn trên máy (puppeteer-core không tải browser) */
+  PDF_BROWSER_PATH: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof schema>;

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CALCULATORS } from './calculators';
 
 interface GoldenFixture {
   name: string;
@@ -9,9 +10,6 @@ interface GoldenFixture {
   input: unknown;
   expected: Record<string, string>;
 }
-
-/** Đăng ký calculator thuần (domain) khi module tương ứng được port (phase 2+). */
-const CALCULATORS: Record<string, (input: unknown) => Record<string, string>> = {};
 
 const KINDS = ['nav', 'twr', 'fees', 'xnt'] as const;
 

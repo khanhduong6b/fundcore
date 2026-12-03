@@ -1,0 +1,378 @@
+import type mongoose from 'mongoose';
+import type {
+  CashFlowV2Query,
+  FinsupportReadPort,
+  LegacyCashFlow,
+  LegacyContract,
+  LegacyCustomer,
+  LegacyNav,
+  LegacyOption,
+  LegacyStoredFee,
+  LegacyTwr,
+} from '../domain/finsupport-ports';
+import {
+  legacyDecimal,
+  legacyDecimalOrNull,
+  legacyInstant,
+  legacyInt,
+  legacyString,
+  numericFields,
+} from './legacy-values';
+
+type Db = mongoose.mongo.Db;
+type Doc = Record<string, unknown>;
+
+/**
+ * Tên collection thật của finsupport: model Mongoose không khai báo `collection` nên tên bị
+ * pluralize (vd model 'tcam_qlts_customer' -> collection 'tcam_qlts_customers').
+ */
+export const FINSUPPORT_COLLECTIONS = {
+  customer: 'tcam_qlts_customers',
+  nav: 'tcam_qlts_navs',
+  cashflow: 'tcam_qlts_bravo_cashflows',
+  cashflowV2: 'tcam_qlts_bravo_cashflow_v2',
+  b30BizDoc: 'tcam_qlts_bravo_b30bizdocs',
+  cbFactors: 'tcam_qlts_cbfactors',
+  cashBalance: 'tcam_qlts_customer_cashbalances',
+  customerFee: 'tcam_qlts_customer_fees',
+  presumedFee: 'tcam_qlts_customer_presumedfees',
+  twr: 'tcam_qlts_twrs',
+  currentCapital: 'tcam_qlts_current_capitals',
+  reportData: 'tcam_qlts_report_datas',
+  group: 'tcam_qlts_groups',
+  groupAccess: 'tcam_qlts_group_accesses',
+  accountName: 'tcam_qldm_account_names',
+  expenseCatgName: 'tcam_qldm_expense_catg_names',
+  configReport: 'tcsc_fin_tcam_config_reports',
+  dailyIndex: 'mdds_daily_index_datas',
+} as const;
+
+const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
+
+/** Adapter đọc Mongo finsupport. Chỉ dùng find/countDocuments/aggregate đọc; không ghi. */
+export class FinsupportMongoAdapter implements FinsupportReadPort {
+  readonly system = 'FINSUPPORT' as const;
+
+  constructor(
+    private readonly db: Db,
+    private readonly usersCollection = 'users',
+  ) {}
+
+  private col(name: string) {
+    return this.db.collection<Doc>(name);
+  }
+
+  async listCustomers(): Promise<LegacyCustomer[]> {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.customer).find({}).toArray();
+    return docs.map(toCustomer).filter((c): c is LegacyCustomer => c !== null);
+  }
+
+  async findCustomer(customerCode: string): Promise<LegacyCustomer | null> {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.customer).findOne({ customer_code: customerCode });
+    return d ? toCustomer(d) : null;
+  }
+
+  async getContractTerms(docNo: string) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.b30BizDoc).findOne({ docNo });
+    if (!d) return null;
+    return {
+      docNo,
+      profitsHopeRate: legacyDecimal(d.profitsHopeRate),
+      profitsManagementRate: legacyDecimal(d.profitsManagementRate),
+      managementFeeRate: legacyDecimal(d.managementfeeRate),
+      resultsBonusRate: legacyDecimal(d.resultsBonusRate),
+      effectiveDate: legacyInstant(d.effectiveDate),
+      estimatedCompletionDate: legacyInstant(d.estimatedCompletionDate),
+    };
+  }
+
+  async findNav(customerCode: string, dateInt: number, op: 'eq' | 'lt' | 'lte'): Promise<LegacyNav | null> {
+    const cond = op === 'eq' ? dateInt : { [`$${op}`]: dateInt };
+    const d = await this.col(FINSUPPORT_COLLECTIONS.nav).findOne(
+      { customer_code: customerCode, dateInt: cond },
+      { sort: { dateInt: -1 } },
+    );
+    return d ? toNav(d) : null;
+  }
+
+  async findLastSubmittedNav(
+    key: { clientId: string } | { customerCode: string },
+    dateInt: number,
+    op: 'lt' | 'lte',
+  ): Promise<LegacyNav | null> {
+    const k = 'clientId' in key ? { client_id: key.clientId } : { customer_code: key.customerCode };
+    const d = await this.col(FINSUPPORT_COLLECTIONS.nav).findOne(
+      { ...k, newNav: { $exists: true }, dateInt: { [`$${op}`]: dateInt } },
+      { sort: { dateInt: -1 } },
+    );
+    return d ? toNav(d) : null;
+  }
+
+  async listNavsByDate(dateInt: number): Promise<LegacyNav[]> {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.nav).find({ dateInt }).toArray();
+    return docs.map(toNav);
+  }
+
+  async listCashFlows(q: {
+    customerCode: string;
+    fromDateInt?: number;
+    toDateInt: number;
+    expenseCodes?: readonly string[];
+  }): Promise<LegacyCashFlow[]> {
+    const filter: Doc = { customer_code: q.customerCode, dateInt: { $lte: q.toDateInt } };
+    if (q.fromDateInt !== undefined) filter.dateInt = { $gte: q.fromDateInt, $lte: q.toDateInt };
+    if (q.expenseCodes) filter.expense_code = { $in: [...q.expenseCodes] };
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.cashflow)
+      .find(filter, { sort: { dateInt: -1 } })
+      .toArray();
+    return docs.map(toCashFlow);
+  }
+
+  async listCashFlowsV2(q: CashFlowV2Query) {
+    const filter: Doc = {};
+    if (q.fromDateInt !== undefined || q.toDateInt !== undefined) {
+      const r: Doc = {};
+      if (q.fromDateInt !== undefined) r.$gte = q.fromDateInt;
+      if (q.toDateInt !== undefined) r.$lte = q.toDateInt;
+      filter.dateInt = r;
+    }
+    if (q.customerCode) filter.customer_code = q.customerCode;
+    if (q.account) filter.Account = q.account;
+    if (q.expenseCatgCode) filter.ExpenseCatgCode = q.expenseCatgCode;
+    const c = this.col(FINSUPPORT_COLLECTIONS.cashflowV2);
+    const total = await c.countDocuments(filter);
+    const docs = await c
+      .find(filter, { sort: { dateInt: 1, customer_code: 1 }, skip: (q.page - 1) * q.size, limit: q.size })
+      .toArray();
+    return { rows: docs.map(toCashFlow), total };
+  }
+
+  async cashFlowFilterOptions() {
+    const opts = async (name: string, valueKey: string, nameKey: string): Promise<LegacyOption[]> => {
+      const docs = await this.col(name)
+        .find(
+          { [valueKey]: { $exists: true, $ne: '' } },
+          { projection: { [valueKey]: 1, [nameKey]: 1 }, sort: { [valueKey]: 1 } },
+        )
+        .toArray();
+      const seen = new Set<string>();
+      const out: LegacyOption[] = [];
+      for (const d of docs) {
+        const value = String(d[valueKey] ?? '').trim();
+        if (!value || seen.has(value)) continue;
+        seen.add(value);
+        out.push({ value, name: String(d[nameKey] ?? '').trim() });
+      }
+      return out;
+    };
+    const [customers, accounts, expenseCategories] = await Promise.all([
+      opts(FINSUPPORT_COLLECTIONS.customer, 'customer_code', 'customerName'),
+      opts(FINSUPPORT_COLLECTIONS.accountName, 'account', 'name'),
+      opts(FINSUPPORT_COLLECTIONS.expenseCatgName, 'code', 'name'),
+    ]);
+    return { customers, accounts, expenseCategories };
+  }
+
+  async findCbFactors(customerCode: string, dateInt: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.cbFactors).findOne({ customer_code: customerCode, dateInt });
+    if (!d) return null;
+    const details = (v: unknown) =>
+      (Array.isArray(v) ? (v as Doc[]) : []).map((x) => ({
+        description: legacyString(x.description ?? x.Description),
+        expenseCatgCode: legacyString(x.ExpenseCatgCode ?? x.expenseCatgCode),
+        amount: legacyDecimal(x.amount),
+      }));
+    return {
+      dateInt: legacyInt(d.dateInt),
+      clientId: legacyString(d.client_id),
+      customerCode,
+      phaiThu: legacyDecimal(d.phaiThu),
+      phaiTra: legacyDecimal(d.phaiTra),
+      phaiThuDetails: details(d.phaiThuDetails),
+      phaiTraDetails: details(d.phaiTraDetails),
+    };
+  }
+
+  async listCashBalancesByDate(dateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.cashBalance).find({ dateInt }).toArray();
+    return docs.map((d) => ({ clientId: String(d.client_id ?? ''), dateInt, amount: legacyDecimal(d.amount) }));
+  }
+
+  async listStoredFees(
+    kind: 'fee' | 'presumed',
+    q: { dateInt: number; customerCode?: string },
+  ): Promise<LegacyStoredFee[]> {
+    const name = kind === 'fee' ? FINSUPPORT_COLLECTIONS.customerFee : FINSUPPORT_COLLECTIONS.presumedFee;
+    const filter: Doc = { dateInt: q.dateInt };
+    if (q.customerCode) filter.customerCode = q.customerCode;
+    const docs = await this.col(name).find(filter).toArray();
+    return docs.map((d) => ({
+      customerCode: legacyString(d.customerCode),
+      clientId: legacyString(d.client_id),
+      customerName: legacyString(d.customerName),
+      dateInt: legacyInt(d.dateInt),
+      values: numericFields(d, ['dateInt']),
+      listFees: (Array.isArray(d.listFees) ? (d.listFees as Doc[]) : []).map((f) => {
+        const out: Record<string, string | null> = { ...numericFields(f, ['dateInt']) };
+        out.expense_code = legacyString(f.expense_code);
+        out.docdate = legacyInstant(f.docdate);
+        return out;
+      }),
+    }));
+  }
+
+  async listTwr(clientId: string, fromDateInt: number, toDateInt: number): Promise<LegacyTwr[]> {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.twr)
+      .find({ client_id: clientId, dateInt: { $gte: fromDateInt, $lte: toDateInt } }, { sort: { dateInt: 1 } })
+      .toArray();
+    return docs.map(toTwr);
+  }
+
+  async findTwrAt(pairs: readonly { clientId: string; dateInt: number }[]): Promise<LegacyTwr[]> {
+    if (pairs.length === 0) return [];
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.twr)
+      .find({ $or: pairs.map((p) => ({ client_id: p.clientId, dateInt: p.dateInt })) })
+      .toArray();
+    return docs.map(toTwr);
+  }
+
+  async listIndex(symbol: string, fromDateInt: number, toDateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.dailyIndex)
+      .find({ symbol, dateInt: { $gte: fromDateInt, $lte: toDateInt } }, { sort: { dateInt: 1 } })
+      .toArray();
+    return docs.map((d) => ({ dateInt: legacyInt(d.dateInt), value: legacyDecimal(d.valueIndexes) }));
+  }
+
+  async listCurrentCapital(fromDateInt: number, toDateInt: number) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.currentCapital)
+      .find(
+        { dateInt: { $gte: fromDateInt, $lte: toDateInt } },
+        { sort: { dateInt: 1 }, projection: { total: 1, dateInt: 1 } },
+      )
+      .toArray();
+    return docs.map((d) => ({ dateInt: legacyInt(d.dateInt), total: legacyDecimal(d.total) }));
+  }
+
+  async getDanhMucSnapshot(dateInt: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.reportData).findOne({ dateInt }, { projection: { danhMuc: 1 } });
+    if (!d || !Array.isArray(d.danhMuc)) return null;
+    return (d.danhMuc as Doc[]).map((r) => ({
+      clientId: String(r.client_id ?? ''),
+      customerCode: String(r.customer_code ?? ''),
+      values: numericFields(r, ['dateInt']),
+    }));
+  }
+
+  async listGroupNames(): Promise<string[]> {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.group)
+      .find({}, { projection: { name: 1 } })
+      .toArray();
+    return docs.map((d) => String(d.name ?? '')).filter(Boolean);
+  }
+
+  async getAccessCustomerIds(email: string): Promise<string[]> {
+    const user = await this.col(this.usersCollection).findOne({ email });
+    if (!user) return [];
+    const ids = [String(user._id), legacyString(user.id)].filter((x): x is string => !!x);
+    const groups = await this.col(FINSUPPORT_COLLECTIONS.groupAccess)
+      .find({ status: 'Active', staffs: { $in: ids } })
+      .toArray();
+    const out = new Set<string>();
+    for (const g of groups) {
+      for (const c of Array.isArray(g.customers) ? g.customers : []) {
+        const s = String(c).trim();
+        if (s) out.add(s);
+      }
+    }
+    return [...out];
+  }
+
+  async getTransValueThresholds() {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.configReport).findOne({ configName: WARNING_OVER_THRESHOLD });
+    const list = Array.isArray(d?.config) ? (d.config as Doc[]) : [];
+    return list.map((x) => ({ securityCode: String(x.securityCode ?? ''), threshold: legacyDecimal(x.threshold) }));
+  }
+}
+
+function toContract(c: Doc): LegacyContract {
+  return {
+    depositAccountCode: legacyString(c.depositAccountCode),
+    customerId: legacyString(c.customerId),
+    docNo: legacyString(c.docNo),
+    productType: legacyString(c.product_type),
+    startingDate: legacyInstant(c.startingDate),
+    endingDate: legacyInstant(c.endingDate),
+    finishedDate: legacyInstant(c.finishedDate),
+    effectiveDate: legacyInstant(c.effectiveDate),
+    estimatedCompletionDate: legacyInstant(c.estimatedCompletionDate),
+  };
+}
+
+function toCustomer(d: Doc): LegacyCustomer | null {
+  const code = legacyString(d.customer_code);
+  if (!code) return null;
+  return {
+    customerCode: code,
+    customerName: String(d.customerName ?? ''),
+    depositAccountCode: legacyString(d.depositAccountCode),
+    customerId: legacyString(d.customerId),
+    status: legacyString(d.status),
+    isQldm: d.isQldm === true,
+    bankAccountNo: legacyString(d.bankAccountNo),
+    email: legacyString(d.email),
+    language: legacyString(d.language),
+    contracts: (Array.isArray(d.listContracts) ? (d.listContracts as Doc[]) : []).map(toContract),
+  };
+}
+
+function toNav(d: Doc): LegacyNav {
+  return {
+    clientId: String(d.client_id ?? ''),
+    customerCode: String(d.customer_code ?? ''),
+    dateInt: legacyInt(d.dateInt),
+    nav: legacyDecimal(d.nav),
+    stockValue: legacyDecimal(d.stockValue),
+    stockVolume: legacyDecimal(d.stockVolume),
+    cashValue: legacyDecimal(d.cashValue),
+    newNav: 'newNav' in d ? legacyDecimalOrNull(d.newNav) : null,
+  };
+}
+
+const CASHFLOW_KNOWN = new Set([
+  '_id',
+  'client_id',
+  'docdate',
+  'amount',
+  'customer_code',
+  'customer_name',
+  'expense_code',
+  'record_type',
+  'dateInt',
+  'createdAt',
+  'updatedAt',
+]);
+
+function toCashFlow(d: Doc): LegacyCashFlow {
+  const extra: Record<string, string | number | null> = {};
+  for (const [k, v] of Object.entries(d)) {
+    if (CASHFLOW_KNOWN.has(k)) continue;
+    if (v instanceof Date) extra[k] = v.toISOString();
+    else if (typeof v === 'number') extra[k] = legacyDecimal(v);
+    else if (typeof v === 'string' || v === null) extra[k] = v;
+  }
+  return {
+    clientId: legacyString(d.client_id),
+    customerCode: String(d.customer_code ?? ''),
+    customerName: legacyString(d.customer_name),
+    expenseCode: String(d.expense_code ?? d.ExpenseCatgCode ?? ''),
+    recordType: legacyString(d.record_type),
+    dateInt: legacyInt(d.dateInt),
+    docDate: legacyInstant(d.docdate),
+    amount: legacyDecimal(d.amount),
+    extra,
+  };
+}
+
+function toTwr(d: Doc): LegacyTwr {
+  return { clientId: String(d.client_id ?? ''), dateInt: legacyInt(d.dateInt), values: numericFields(d, ['dateInt']) };
+}

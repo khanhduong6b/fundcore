@@ -1,4 +1,4 @@
-import type { BusinessDayDto, ClosePriceDto, FundCode, IsoDate } from '@fundcore/contracts';
+import type { BusinessDayDto, ClosePriceDto, DecimalString, FundCode, IsoDate } from '@fundcore/contracts';
 
 /**
  * Cổng đọc (READ-ONLY) tới hệ thống cũ. Không cổng nào có phương thức ghi:
@@ -28,6 +28,20 @@ export interface BravoReadPort {
   getContracts(fund: FundCode): Promise<SourceRecord<Record<string, unknown>>[]>;
   getInventorySummary(fund: FundCode, from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
   getFundCertificateTrades(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  /** Kết quả GD CTCK trả về (view vB30VSD, lọc BranchCode TCAM) - nguồn báo cáo Thống kê GD theo CTCK */
+  getVsdTrades(from: IsoDate, to: IsoDate): Promise<BravoVsdTrade[]>;
+}
+
+export interface BravoVsdTrade {
+  readonly transDate: IsoDate | null;
+  readonly paymentDate: IsoDate | null;
+  readonly itemCode: string | null;
+  readonly quantity: DecimalString;
+  readonly unitCost: DecimalString;
+  readonly amount: DecimalString;
+  readonly paymentAmount: DecimalString;
+  /** mã CTCK (cột SecurityCode của Bravo) */
+  readonly securityCode: string;
 }
 
 /** Misa (kế toán TCIF): sổ nhật ký chung, cân đối tài khoản, tổng hợp kho. */

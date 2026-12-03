@@ -1,0 +1,36 @@
+{
+  "name": "TCAM-QLDM KH003-2026-08-31: lỗ: không thu phí QL và phí hiệu suất",
+  "calculator": "tcam.fees",
+  "businessDate": "2026-08-31",
+  "source": {
+    "system": "finsupport-oracle",
+    "note": "dữ liệu tổng hợp ẩn danh; expected = công thức float finsupport, Math.round"
+  },
+  "rounding": "VND",
+  "input": {
+    "nav": "880000000",
+    "rates": {
+      "profitsHopeRate": "0.08",
+      "managementFeeRate": "0.015",
+      "resultsBonusRate": "0.2"
+    },
+    "endDate": "2026-08-31",
+    "roundProfitHopePerLine": false,
+    "lines": [
+      {
+        "amount": "1000000000",
+        "expenseCode": "NB101",
+        "docDate": "2026-03-10"
+      }
+    ]
+  },
+  "expected": {
+    "totalDeposit": "1000000000",
+    "totalProfit": "-120000000",
+    "profitHope": "38356164",
+    "excessProfit": "-158356164",
+    "resultFee": "0",
+    "managementFee": "0",
+    "totalFee": "0"
+  }
+}

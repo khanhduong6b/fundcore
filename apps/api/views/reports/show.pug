@@ -1,0 +1,56 @@
+extends ../layout
+
+block content
+  p
+    a(href="/reports") ← Danh sách báo cáo
+  h1 #{def.code} · #{def.title}
+  p.muted= def.description
+  form.card.params(method="get" action=`/reports/${def.id}`)
+    input(type="hidden" name="run" value="1")
+    each p in def.params
+      label
+        span= p.label
+        if p.type === 'select'
+          select(name=p.key)
+            each o in p.options || []
+              option(value=o.value selected=params[p.key] === o.value)= o.label
+        else
+          input(type=p.type === 'date' ? 'date' : 'text' name=p.key value=params[p.key] || '' required=!!p.required && p.default !== 'today')
+    button(type="submit") Xem
+    if result
+      each f in def.exports
+        a.btn(href=`/reports/${def.id}/export.${f}?${query}`) Tải #{f.toUpperCase()}
+  p.muted Nguồn finsupport: #{def.legacyRoutes.join(' · ')}
+  if error
+    .alert= error
+  if result
+    if result.subtitle
+      h2= result.subtitle
+    each w in result.warnings
+      .alert= w
+    each t in result.tables
+      section.card
+        if t.title
+          h3= t.title
+        .scroll
+          table.table.report
+            thead
+              tr
+                each c in t.columns
+                  th= c.label
+            tbody
+              if !t.rows.length
+                tr
+                  td(colspan=t.columns.length) Không có dữ liệu
+              each r in t.rows
+                tr
+                  each c in t.columns
+                    td(class=isNumericColumn(c) ? 'num' : '')= formatCell(r[c.key], c)
+              if t.totals
+                tr.total
+                  each c in t.columns
+                    td(class=isNumericColumn(c) ? 'num' : '')= formatCell(t.totals[c.key], c)
+    if result.notes.length
+      ul.muted
+        each n in result.notes
+          li= n
