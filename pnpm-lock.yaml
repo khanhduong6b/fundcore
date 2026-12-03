@@ -17,7 +17,7 @@ importers:
         version: 2.6.9
       '@nestjs/testing':
         specifier: ^11.1.0
-        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(@nestjs/platform-express@11.2.12)
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)(@nestjs/platform-express@11.2.12)
       '@swc/core':
         specifier: ^1.16.0
         version: 1.16.22
@@ -29,7 +29,7 @@ importers:
         version: 17.4.3
       mongodb-memory-server:
         specifier: ^10.4.0
-        version: 10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)(supports-color@7.2.0)
+        version: 10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -38,7 +38,7 @@ importers:
         version: 1.6.0(@swc/core@1.16.22)(esbuild@0.28.2)(rollup@4.69.2)(vite@7.3.8(@types/node@24.19.4))
       vitest:
         specifier: ^3.2.0
-        version: 3.2.7(@types/node@24.19.4)(supports-color@7.2.0)
+        version: 3.2.7(@types/node@24.19.4)
 
   apps/api:
     dependencies:
@@ -53,19 +53,19 @@ importers:
         version: link:../../packages/kernel
       '@nestjs/common':
         specifier: ^11.1.0
-        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core':
         specifier: ^11.1.0
-        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/mongoose':
         specifier: ^11.0.4
-        version: 11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0))(rxjs@7.8.2)
+        version: 11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11))(rxjs@7.8.2)
       '@nestjs/platform-express':
         specifier: ^11.1.0
-        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(supports-color@7.2.0)
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)
       mongoose:
         specifier: ^8.24.0
-        version: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0)
+        version: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)
       pug:
         specifier: ^3.0.3
         version: 3.0.4
@@ -90,13 +90,13 @@ importers:
         version: link:../../packages/kernel
       '@nestjs/common':
         specifier: ^11.1.0
-        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core':
         specifier: ^11.1.0
-        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       agenda:
         specifier: ^5.0.0
-        version: 5.0.0(supports-color@7.2.0)
+        version: 5.0.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -116,22 +116,28 @@ importers:
         version: link:../kernel
       '@nestjs/common':
         specifier: ^11.1.0
-        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core':
         specifier: ^11.1.0
-        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/mongoose':
         specifier: ^11.0.4
-        version: 11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0))(rxjs@7.8.2)
+        version: 11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11))(rxjs@7.8.2)
+      docxtemplater:
+        specifier: 3.71.1
+        version: 3.71.1
       exceljs:
         specifier: 4.4.0
         version: 4.4.0
       mongoose:
         specifier: ^8.24.0
-        version: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0)
+        version: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)
       mssql:
         specifier: ^12.8.3
-        version: 12.8.3(supports-color@7.2.0)
+        version: 12.8.3
+      pizzip:
+        specifier: 3.3.0
+        version: 3.3.0
       puppeteer-core:
         specifier: ^25.19.0
         version: 25.19.0(yauzl@3.4.0)
@@ -147,7 +153,7 @@ importers:
     devDependencies:
       '@types/mssql':
         specifier: ^12.3.2
-        version: 12.3.2(supports-color@7.2.0)
+        version: 12.3.2
 
   packages/kernel:
     dependencies:
@@ -1018,6 +1024,10 @@ packages:
   '@vitest/utils@3.2.7':
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
 
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
+
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
@@ -1465,6 +1475,10 @@ packages:
 
   doctypes@1.1.0:
     resolution: {integrity: sha512-LLBi6pEqS6Do3EKQ3J0NqHWV5hhb78Pi8vvESYwyOy2c31ZEZVdtitdzsQsKb7878PEERhzUk0ftqGhG6Mz+pQ==}
+
+  docxtemplater@3.71.1:
+    resolution: {integrity: sha512-lXX1FNYwwe/md6WYmNE/1MRjbGN3h0SFdVxKQ3fiIRFvKp0TqgJinylu144iWwPJeALa36jmgGKxk54bGx7bSA==}
+    engines: {node: '>=0.10'}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -2324,6 +2338,9 @@ packages:
   pako@1.0.11:
     resolution: {integrity: sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==}
 
+  pako@2.2.0:
+    resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
+
   parseurl@1.3.3:
     resolution: {integrity: sha512-CiyeOxFT/JZyN5m0z9PfXw4SCBJ6Sygz1Dpl0wqjlhDEGGBP1GnsUVEL0p63hoG1fcj3fHynXi9NYO4nWOL+qQ==}
     engines: {node: '>= 0.8'}
@@ -2362,6 +2379,9 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  pizzip@3.3.0:
+    resolution: {integrity: sha512-seR2ALUYS4Z0GCs0sVwXWImhBsoCImXpHr+ExNfIZ9G0czvHqpUxlJgwHCl1BBHFyU3nUFmZJPFEEWbpY8cKRg==}
 
   pkg-dir@4.2.0:
     resolution: {integrity: sha512-HRDzbaKjC+AOWVXxAU/x54COGeIv9eb+6CkDSQoNTt4XyWoIJvuPsXizxu/Fr23EiekbtZwmh1IcIG/l/a10GQ==}
@@ -3258,13 +3278,13 @@ snapshots:
   '@aws/lambda-invoke-store@0.3.0':
     optional: true
 
-  '@azure-rest/core-client@2.9.0(supports-color@7.2.0)':
+  '@azure-rest/core-client@2.9.0':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/core-rest-pipeline': 1.25.1(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-tracing': 1.4.0
-      '@typespec/ts-http-runtime': 0.3.11(supports-color@7.2.0)
+      '@typespec/ts-http-runtime': 0.3.11
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
@@ -3273,31 +3293,31 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@azure/core-auth@1.11.0(supports-color@7.2.0)':
+  '@azure/core-auth@1.11.0':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/core-client@1.11.2(supports-color@7.2.0)':
+  '@azure/core-client@1.11.2':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/core-rest-pipeline': 1.25.1(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-tracing': 1.4.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/logger': 1.4.0
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/core-lro@2.7.2(supports-color@7.2.0)':
+  '@azure/core-lro@2.7.2':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/logger': 1.4.0
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
@@ -3308,14 +3328,14 @@ snapshots:
 
   '@azure/core-process@1.0.0': {}
 
-  '@azure/core-rest-pipeline@1.25.1(supports-color@7.2.0)':
+  '@azure/core-rest-pipeline@1.25.1':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
       '@azure/core-tracing': 1.4.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
-      '@typespec/ts-http-runtime': 0.3.11(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/logger': 1.4.0
+      '@typespec/ts-http-runtime': 0.3.11
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
@@ -3324,24 +3344,24 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@azure/core-util@1.14.0(supports-color@7.2.0)':
+  '@azure/core-util@1.14.0':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@typespec/ts-http-runtime': 0.3.11(supports-color@7.2.0)
+      '@typespec/ts-http-runtime': 0.3.11
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/identity@4.14.1(supports-color@7.2.0)':
+  '@azure/identity@4.14.1':
     dependencies:
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/core-client': 1.11.2(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/core-client': 1.11.2
       '@azure/core-process': 1.0.0
-      '@azure/core-rest-pipeline': 1.25.1(supports-color@7.2.0)
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-tracing': 1.4.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/logger': 1.4.0
       '@azure/msal-browser': 5.31.0
       '@azure/msal-node': 7.2.4
       open: 11.0.4
@@ -3349,38 +3369,38 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/keyvault-common@2.1.1(supports-color@7.2.0)':
+  '@azure/keyvault-common@2.1.1':
     dependencies:
-      '@azure-rest/core-client': 2.9.0(supports-color@7.2.0)
+      '@azure-rest/core-client': 2.9.0
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/core-rest-pipeline': 1.25.1(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-tracing': 1.4.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/logger': 1.4.0
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/keyvault-keys@4.11.0(supports-color@7.2.0)':
+  '@azure/keyvault-keys@4.11.0':
     dependencies:
-      '@azure-rest/core-client': 2.9.0(supports-color@7.2.0)
+      '@azure-rest/core-client': 2.9.0
       '@azure/abort-controller': 2.2.0
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/core-lro': 2.7.2(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/core-lro': 2.7.2
       '@azure/core-paging': 1.7.0
-      '@azure/core-rest-pipeline': 1.25.1(supports-color@7.2.0)
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-tracing': 1.4.0
-      '@azure/core-util': 1.14.0(supports-color@7.2.0)
-      '@azure/keyvault-common': 2.1.1(supports-color@7.2.0)
-      '@azure/logger': 1.4.0(supports-color@7.2.0)
+      '@azure/core-util': 1.14.0
+      '@azure/keyvault-common': 2.1.1
+      '@azure/logger': 1.4.0
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/logger@1.4.0(supports-color@7.2.0)':
+  '@azure/logger@1.4.0':
     dependencies:
-      '@typespec/ts-http-runtime': 0.3.11(supports-color@7.2.0)
+      '@typespec/ts-http-runtime': 0.3.11
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
@@ -3581,9 +3601,9 @@ snapshots:
     dependencies:
       sparse-bitfield: 3.0.3
 
-  '@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)':
+  '@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      file-type: 21.3.4(supports-color@7.2.0)
+      file-type: 21.3.4
       iterare: 1.2.1
       load-esm: 1.0.3
       reflect-metadata: 0.2.2
@@ -3593,9 +3613,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
+      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
       fast-safe-stringify: 2.1.1
       iterare: 1.2.1
       path-to-regexp: 8.4.2
@@ -3604,34 +3624,34 @@ snapshots:
       tslib: 2.8.1
       uid: 2.0.2
     optionalDependencies:
-      '@nestjs/platform-express': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(supports-color@7.2.0)
+      '@nestjs/platform-express': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)
 
-  '@nestjs/mongoose@11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0))(rxjs@7.8.2)':
+  '@nestjs/mongoose@11.0.4(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)(mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11))(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
-      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      mongoose: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0)
+      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      mongoose: 8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)
       rxjs: 7.8.2
 
-  '@nestjs/platform-express@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(supports-color@7.2.0)':
+  '@nestjs/platform-express@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)':
     dependencies:
-      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
-      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       cors: 2.8.6
-      express: 5.2.1(supports-color@7.2.0)
+      express: 5.2.1
       multer: 2.5.0
       path-to-regexp: 8.4.2
       tslib: 2.8.1
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/testing@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(@nestjs/platform-express@11.2.12)':
+  '@nestjs/testing@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)(@nestjs/platform-express@11.2.12)':
     dependencies:
-      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
-      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       tslib: 2.8.1
     optionalDependencies:
-      '@nestjs/platform-express': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@11.2.12)(supports-color@7.2.0)
+      '@nestjs/platform-express': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.12)
 
   '@puppeteer/browsers@3.3.0(yauzl@3.4.0)':
     dependencies:
@@ -3829,9 +3849,9 @@ snapshots:
 
   '@tediousjs/connection-string@1.1.3': {}
 
-  '@tokenizer/inflate@0.4.1(supports-color@7.2.0)':
+  '@tokenizer/inflate@0.4.1':
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       token-types: 6.2.0
     transitivePeerDependencies:
       - supports-color
@@ -3871,11 +3891,11 @@ snapshots:
 
   '@types/http-errors@2.0.5': {}
 
-  '@types/mssql@12.3.2(supports-color@7.2.0)':
+  '@types/mssql@12.3.2':
     dependencies:
       '@types/node': 24.19.4
       tarn: 3.1.2
-      tedious: 20.4.3(supports-color@7.2.0)
+      tedious: 20.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -3913,10 +3933,10 @@ snapshots:
       '@types/node': 24.19.4
       '@types/webidl-conversions': 7.0.3
 
-  '@typespec/ts-http-runtime@0.3.11(supports-color@7.2.0)':
+  '@typespec/ts-http-runtime@0.3.11':
     dependencies:
-      http-proxy-agent: 7.0.2(supports-color@7.2.0)
-      https-proxy-agent: 7.0.6(supports-color@7.2.0)
+      http-proxy-agent: 7.0.2
+      https-proxy-agent: 7.0.6
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
@@ -3963,6 +3983,8 @@ snapshots:
       loupe: 3.2.1
       tinyrainbow: 2.0.0
 
+  '@xmldom/xmldom@0.9.12': {}
+
   abort-controller@3.0.0:
     dependencies:
       event-target-shim: 5.0.1
@@ -3990,11 +4012,11 @@ snapshots:
 
   acorn@8.16.0: {}
 
-  agenda@5.0.0(supports-color@7.2.0):
+  agenda@5.0.0:
     dependencies:
       cron-parser: 3.5.0
-      date.js: 0.3.3(supports-color@7.2.0)
-      debug: 4.3.7(supports-color@7.2.0)
+      date.js: 0.3.3
+      debug: 4.3.7
       human-interval: 2.0.1
       moment-timezone: 0.5.48
       mongodb: 4.17.2
@@ -4150,11 +4172,11 @@ snapshots:
 
   bluebird@3.4.7: {}
 
-  body-parser@2.4.0(supports-color@7.2.0):
+  body-parser@2.4.0:
     dependencies:
       bytes: 3.1.2
       content-type: 2.1.0
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       http-errors: 2.0.1
       iconv-lite: 0.7.3
       on-finished: 2.4.2
@@ -4351,31 +4373,25 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.16
 
-  date.js@0.3.3(supports-color@7.2.0):
+  date.js@0.3.3:
     dependencies:
-      debug: 3.1.0(supports-color@7.2.0)
+      debug: 3.1.0
     transitivePeerDependencies:
       - supports-color
 
   dayjs@1.11.23: {}
 
-  debug@3.1.0(supports-color@7.2.0):
+  debug@3.1.0:
     dependencies:
       ms: 2.0.0
-    optionalDependencies:
-      supports-color: 7.2.0
 
-  debug@4.3.7(supports-color@7.2.0):
+  debug@4.3.7:
     dependencies:
       ms: 2.1.3
-    optionalDependencies:
-      supports-color: 7.2.0
 
-  debug@4.4.3(supports-color@7.2.0):
+  debug@4.4.3:
     dependencies:
       ms: 2.1.3
-    optionalDependencies:
-      supports-color: 7.2.0
 
   decimal.js@10.6.0: {}
 
@@ -4428,6 +4444,10 @@ snapshots:
   devtools-protocol@0.0.1724436: {}
 
   doctypes@1.1.0: {}
+
+  docxtemplater@3.71.1:
+    dependencies:
+      '@xmldom/xmldom': 0.9.12
 
   dunder-proto@1.0.1:
     dependencies:
@@ -4615,20 +4635,20 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  express@5.2.1(supports-color@7.2.0):
+  express@5.2.1:
     dependencies:
       accepts: 2.0.0
-      body-parser: 2.4.0(supports-color@7.2.0)
+      body-parser: 2.4.0
       content-disposition: 1.1.0
       content-type: 1.0.5
       cookie: 0.7.2
       cookie-signature: 1.2.2
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       depd: 2.0.0
       encodeurl: 2.0.3
       escape-html: 1.0.3
       etag: 1.8.1
-      finalhandler: 2.1.1(supports-color@7.2.0)
+      finalhandler: 2.1.1
       fresh: 2.0.0
       http-errors: 2.0.1
       merge-descriptors: 2.0.0
@@ -4639,9 +4659,9 @@ snapshots:
       proxy-addr: 2.0.8
       qs: 6.17.1
       range-parser: 1.3.0
-      router: 2.3.0(supports-color@7.2.0)
-      send: 1.2.1(supports-color@7.2.0)
-      serve-static: 2.2.1(supports-color@7.2.0)
+      router: 2.3.0
+      send: 1.2.1
+      serve-static: 2.2.1
       statuses: 2.0.2
       type-is: 2.1.0
       vary: 1.1.2
@@ -4661,18 +4681,18 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  file-type@21.3.4(supports-color@7.2.0):
+  file-type@21.3.4:
     dependencies:
-      '@tokenizer/inflate': 0.4.1(supports-color@7.2.0)
+      '@tokenizer/inflate': 0.4.1
       strtok3: 10.8.0
       token-types: 6.2.0
       uint8array-extras: 1.6.0
     transitivePeerDependencies:
       - supports-color
 
-  finalhandler@2.1.1(supports-color@7.2.0):
+  finalhandler@2.1.1:
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       encodeurl: 2.0.3
       escape-html: 1.0.3
       on-finished: 2.4.2
@@ -4694,9 +4714,9 @@ snapshots:
 
   fn-args@5.0.0: {}
 
-  follow-redirects@1.16.3(debug@4.4.3(supports-color@7.2.0)):
+  follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
 
   for-each@0.3.5:
     dependencies:
@@ -4824,17 +4844,17 @@ snapshots:
       statuses: 2.0.2
       toidentifier: 1.0.1
 
-  http-proxy-agent@7.0.2(supports-color@7.2.0):
+  http-proxy-agent@7.0.2:
     dependencies:
       agent-base: 7.1.4
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
-  https-proxy-agent@7.0.6(supports-color@7.2.0):
+  https-proxy-agent@7.0.6:
     dependencies:
       agent-base: 7.1.4
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -5222,16 +5242,16 @@ snapshots:
       '@types/whatwg-url': 11.0.5
       whatwg-url: 14.2.0
 
-  mongodb-memory-server-core@10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)(supports-color@7.2.0):
+  mongodb-memory-server-core@10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11):
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       find-cache-dir: 3.3.2
-      follow-redirects: 1.16.3(debug@4.4.3(supports-color@7.2.0))
-      https-proxy-agent: 7.0.6(supports-color@7.2.0)
+      follow-redirects: 1.16.3(debug@4.4.3)
+      https-proxy-agent: 7.0.6
       mongodb: 6.22.0(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)
-      new-find-package-json: 2.0.0(supports-color@7.2.0)
+      new-find-package-json: 2.0.0
       semver: 7.8.6
       tar-stream: 3.3.0(bare-buffer@3.7.4)
       tslib: 2.9.1
@@ -5249,9 +5269,9 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb-memory-server@10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)(supports-color@7.2.0):
+  mongodb-memory-server@10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11):
     dependencies:
-      mongodb-memory-server-core: 10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)(supports-color@7.2.0)
+      mongodb-memory-server-core: 10.4.3(@aws-sdk/credential-providers@3.1183.0)(bare-buffer@3.7.4)(socks@2.8.11)
       tslib: 2.9.1
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
@@ -5293,13 +5313,13 @@ snapshots:
       '@aws-sdk/credential-providers': 3.1183.0
       socks: 2.8.11
 
-  mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)(supports-color@7.2.0):
+  mongoose@8.24.12(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11):
     dependencies:
       bson: 6.10.4
       kareem: 2.6.3
       mongodb: 6.20.0(@aws-sdk/credential-providers@3.1183.0)(socks@2.8.11)
       mpath: 0.9.0
-      mquery: 5.0.1(supports-color@7.2.0)
+      mquery: 5.0.1
       ms: 2.1.3
       sift: 17.1.3
     transitivePeerDependencies:
@@ -5314,9 +5334,9 @@ snapshots:
 
   mpath@0.9.0: {}
 
-  mquery@5.0.1(supports-color@7.2.0):
+  mquery@5.0.1:
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -5324,13 +5344,13 @@ snapshots:
 
   ms@2.1.3: {}
 
-  mssql@12.8.3(supports-color@7.2.0):
+  mssql@12.8.3:
     dependencies:
       '@tediousjs/connection-string': 1.1.3
       commander: 11.1.0
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       tarn: 3.1.2
-      tedious: 20.4.3(supports-color@7.2.0)
+      tedious: 20.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -5348,9 +5368,9 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  new-find-package-json@2.0.0(supports-color@7.2.0):
+  new-find-package-json@2.0.0:
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -5411,6 +5431,8 @@ snapshots:
 
   pako@1.0.11: {}
 
+  pako@2.2.0: {}
+
   parseurl@1.3.3: {}
 
   path-exists@4.0.0: {}
@@ -5432,6 +5454,10 @@ snapshots:
   picomatch@4.0.4: {}
 
   picomatch@4.0.7: {}
+
+  pizzip@3.3.0:
+    dependencies:
+      pako: 2.2.0
 
   pkg-dir@4.2.0:
     dependencies:
@@ -5661,9 +5687,9 @@ snapshots:
       '@rollup/rollup-win32-x64-msvc': 4.69.2
       fsevents: 2.3.3
 
-  router@2.3.0(supports-color@7.2.0):
+  router@2.3.0:
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       depd: 2.0.0
       is-promise: 4.0.0
       parseurl: 1.3.3
@@ -5716,9 +5742,9 @@ snapshots:
 
   semver@7.8.6: {}
 
-  send@1.2.1(supports-color@7.2.0):
+  send@1.2.1:
     dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       encodeurl: 2.0.3
       escape-html: 1.0.3
       etag: 1.8.1
@@ -5732,12 +5758,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  serve-static@2.2.1(supports-color@7.2.0):
+  serve-static@2.2.1:
     dependencies:
       encodeurl: 2.0.3
       escape-html: 1.0.3
       parseurl: 1.3.3
-      send: 1.2.1(supports-color@7.2.0)
+      send: 1.2.1
     transitivePeerDependencies:
       - supports-color
 
@@ -5932,11 +5958,11 @@ snapshots:
 
   tarn@3.1.2: {}
 
-  tedious@20.4.3(supports-color@7.2.0):
+  tedious@20.4.3:
     dependencies:
-      '@azure/core-auth': 1.11.0(supports-color@7.2.0)
-      '@azure/identity': 4.14.1(supports-color@7.2.0)
-      '@azure/keyvault-keys': 4.11.0(supports-color@7.2.0)
+      '@azure/core-auth': 1.11.0
+      '@azure/identity': 4.14.1
+      '@azure/keyvault-keys': 4.11.0
       '@types/node': 24.19.4
       bl: 6.1.6
       iconv-lite: 0.7.3
@@ -6143,10 +6169,10 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite-node@3.2.4(@types/node@24.19.4)(supports-color@7.2.0):
+  vite-node@3.2.4(@types/node@24.19.4):
     dependencies:
       cac: 6.7.14
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
       vite: 7.3.8(@types/node@24.19.4)
@@ -6176,7 +6202,7 @@ snapshots:
       '@types/node': 24.19.4
       fsevents: 2.3.3
 
-  vitest@3.2.7(@types/node@24.19.4)(supports-color@7.2.0):
+  vitest@3.2.7(@types/node@24.19.4):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
@@ -6187,7 +6213,7 @@ snapshots:
       '@vitest/spy': 3.2.7
       '@vitest/utils': 3.2.7
       chai: 5.3.3
-      debug: 4.4.3(supports-color@7.2.0)
+      debug: 4.4.3
       expect-type: 1.4.0
       magic-string: 0.30.21
       pathe: 2.0.3
@@ -6199,7 +6225,7 @@ snapshots:
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
       vite: 7.3.8(@types/node@24.19.4)
-      vite-node: 3.2.4(@types/node@24.19.4)(supports-color@7.2.0)
+      vite-node: 3.2.4(@types/node@24.19.4)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.19.4

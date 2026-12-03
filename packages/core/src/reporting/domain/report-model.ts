@@ -35,7 +35,7 @@ export interface ReportParam {
   readonly options?: readonly { value: string; label: string }[];
 }
 
-export type ExportFormat = 'xlsx' | 'pdf';
+export type ExportFormat = 'xlsx' | 'pdf' | 'docx';
 export type SourceSystem = 'FINSUPPORT' | 'BRAVO' | 'MISA' | 'FLEX';
 
 export interface ReportDefinition {

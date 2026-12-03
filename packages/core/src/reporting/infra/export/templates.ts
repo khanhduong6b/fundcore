@@ -15,6 +15,10 @@ export const TEMPLATES = {
   tcifNavCuoiNgay: 'tcif-nav-cuoi-ngay.xlsx',
   tcamCustomerReportVi: 'tcam-customer-report-vi.html',
   tcamCustomerReportEn: 'tcam-customer-report-en.html',
+  /** C6 – làm sạch: bỏ tên người ký (→ {nguoiLap}/{kiemSoatNoiBo}/{nguoiKy}), metadata tác giả */
+  tcamBaoCaoThangHoatDong: 'tcam-bao-cao-thang-hoat-dong.docx',
+  /** F7 – làm sạch: 12 hình số liệu thật → hình giữ chỗ cùng kích thước, Q1/26 → {textQuarter}, metadata */
+  tcifBckqkd: 'tcif-bckqkd.docx',
 } as const;
 
 export function loadTextTemplate(name: string): string {

@@ -43,7 +43,7 @@ async function sendFile(res: Response, f: { filename: string; contentType: strin
   res.send(f.body);
 }
 
-const FORMATS: readonly ExportFormat[] = ['xlsx', 'pdf'];
+const FORMATS: readonly ExportFormat[] = ['xlsx', 'pdf', 'docx'];
 function formatOf(s: string): ExportFormat {
   const f = s as ExportFormat;
   if (!FORMATS.includes(f)) throw new BadRequestException(`Định dạng không hỗ trợ: ${s}`);

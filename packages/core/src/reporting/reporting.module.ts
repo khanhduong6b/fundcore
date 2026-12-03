@@ -14,8 +14,9 @@ import {
 import { TcamAllocationReport } from './application/tcam/allocation.report';
 import { TcamKqhdkdBalanceReport } from './application/tcam/balance-sheet-1125.report';
 import { TcamBangKeTncnReport } from './application/tcam/bangke-tncn.report';
+import { TcamBchdReport } from './application/tcam/bchd.report';
 import { TcamBuySellReport } from './application/tcam/buy-sell.report';
-import { TcamBchdReport, TcamEkycEsignReport, TcamQtrrReport } from './application/tcam/cfo.reports';
+import { TcamEkycEsignReport, TcamQtrrReport } from './application/tcam/cfo.reports';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDataCheckUploadsReport } from './application/tcam/data-check.report';
 import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';

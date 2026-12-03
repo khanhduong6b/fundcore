@@ -16,6 +16,8 @@ export interface TcamIcReportSettingDoc {
   aumExcludeClientIds?: string[];
   /** C8 KSNB: mã KH loại khỏi số HĐ/GTTT (finsupport hard-code 1 khách; giá trị đặt khi vận hành) */
   ksnbExcludeCustomerCodes?: string[];
+  /** C6 – họ tên người ký trên Word BCHĐ (nhập ở DB, không commit) */
+  bchdSigners?: { nguoiLap?: string; kiemSoatNoiBo?: string; nguoiKy?: string };
 }
 
 export const TcamIcReportSettingSchema = new Schema<TcamIcReportSettingDoc>(
@@ -28,6 +30,7 @@ export const TcamIcReportSettingSchema = new Schema<TcamIcReportSettingDoc>(
     keHoachLnttThang: { type: String },
     aumExcludeClientIds: { type: [String], default: undefined },
     ksnbExcludeCustomerCodes: { type: [String], default: undefined },
+    bchdSigners: { type: { nguoiLap: String, kiemSoatNoiBo: String, nguoiKy: String, _id: false }, default: undefined },
   },
   { collection: TCAM_IC_SETTING_COLLECTION, versionKey: false, timestamps: false },
 );

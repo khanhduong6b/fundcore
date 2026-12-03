@@ -77,6 +77,10 @@ export class ReportingFacade {
         body: await exportResultXlsx(r),
       };
     }
+    if (format === 'docx') {
+      if (!h.exportDocx) throw new ReportParamError(`Báo cáo ${id} chưa có template Word`);
+      return h.exportDocx(r, ctx);
+    }
     if (h.exportPdf) return h.exportPdf(r, ctx, { browserPath: this.cfg.PDF_BROWSER_PATH });
     return {
       filename: `${base}.pdf`,
