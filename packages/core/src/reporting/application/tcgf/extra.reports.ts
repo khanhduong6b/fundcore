@@ -6,9 +6,8 @@ import {
   type FinsupportReadPort,
 } from '../../../integration';
 import type { ReportDefinition, ReportParams, ReportResult } from '../../domain/report-model';
-import { ReportParamError } from '../../domain/report-model';
 import type { ReportContext, ReportHandler } from '../report-handler';
-import { col, parseDate, parseIntParam, result } from '../report-kit';
+import { col, parseDate, result } from '../report-kit';
 import { P_DATE, P_FROM, P_TO } from '../tcam/common';
 
 /** G5 – NAV CCQ (Mongo UnitNAV series). */
@@ -42,62 +41,6 @@ export class TcgfNavCcqReport implements ReportHandler {
         },
       ],
       { notes: ['sync/publish ghi finsupport: ngoài phạm vi'] },
-    );
-  }
-}
-
-/** G1 – Báo cáo tháng (UnitNAV + XNT CCQ tóm tắt; không PDF/email). */
-@Injectable()
-export class TcgfMonthlyReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcgf.monthly',
-    code: 'G1',
-    fund: 'TCGF',
-    title: 'TCGF – Báo cáo tháng',
-    description: 'Port getDataMonthReport (rút gọn đọc): UnitNAV + XNT CCQ trong tháng. PDF/email ngoài phạm vi.',
-    legacyRoutes: ['GET /cfo/tcgf/getDataMonthReport'],
-    params: [
-      { key: 'month', label: 'Tháng', type: 'text', required: true },
-      { key: 'year', label: 'Năm', type: 'text', required: true },
-    ],
-    exports: ['xlsx'],
-    sources: ['FINSUPPORT'],
-  };
-  constructor(@Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort) {}
-  async run(params: ReportParams, _ctx: ReportContext): Promise<ReportResult> {
-    const month = parseIntParam(params.month, 0, 1, 12);
-    const year = parseIntParam(params.year, 0, 2000, 2100);
-    if (!month || !year) throw new ReportParamError('Thiếu tháng/năm');
-    const fromInt = year * 10000 + month * 100 + 1; // allow-number: dateInt
-    const toInt = year * 10000 + month * 100 + 31;
-    const [navs, ccq] = await Promise.all([this.fs.listTcgfUnitNavs(), this.fs.listTcgfXuatNhapTonCcq(fromInt, toInt)]);
-    return result(
-      this.definition,
-      { month: String(month), year: String(year) },
-      [
-        {
-          key: 'navccq',
-          title: 'UnitNAV trong tháng',
-          columns: [col('dateInt', 'Ngày', 'decimal', 0), col('unitNav', 'UnitNAV', 'decimal', 4)],
-          rows: navs
-            .filter((n) => n.dateInt >= fromInt && n.dateInt <= toInt)
-            .map((n) => ({
-              dateInt: String(n.dateInt),
-              unitNav: n.unitNav,
-            })),
-        },
-        {
-          key: 'ccq',
-          title: 'XNT CCQ',
-          columns: [col('dateInt', 'Ngày', 'decimal', 0), col('itemCode', 'Mã'), col('qty', 'KL', 'decimal', 0)],
-          rows: ccq.slice(0, 1000).map((d) => ({
-            dateInt: String(d.dateInt ?? ''),
-            itemCode: String(d.ItemCode ?? d.itemCode ?? ''),
-            qty: String(d.Quantity ?? d.CloseInventory ?? '0'),
-          })),
-        },
-      ],
-      { notes: ['PDF/email ngoài phạm vi; payload dthd Mongo đầy đủ chưa map'] },
     );
   }
 }

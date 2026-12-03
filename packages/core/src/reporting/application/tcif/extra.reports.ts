@@ -11,8 +11,7 @@ import {
   tcifProfit,
 } from '../../domain/tcif/kqhdkd';
 import type { ReportContext, ReportHandler } from '../report-handler';
-import { col, parseDate, parseIntParam, result } from '../report-kit';
-import { P_DATE, P_FROM, P_TO } from '../tcam/common';
+import { col, parseIntParam, result } from '../report-kit';
 
 /** F3 – KQHĐKD TCIF = TcifController.getDataKqHdKd (doanh thu 4 nhóm + lợi nhuận theo tháng, Misa SoNhatKyChung). */
 @Injectable()

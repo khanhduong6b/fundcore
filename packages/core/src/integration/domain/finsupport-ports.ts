@@ -232,6 +232,10 @@ export interface FinsupportReadPort {
     readonly taiSanKhac?: Readonly<Record<string, { readonly value?: unknown; readonly rate?: unknown } | undefined>>;
     readonly totalIII?: unknown;
   } | null>;
+  /** tcsc_fin_tcgf_monthly_reports (job jobSaveTCGFMonthlyReport) – find({$or:[{year,month}]}).sort(year,month) */
+  listTcgfMonthlyReports(
+    periods: readonly { readonly year: number; readonly month: number }[],
+  ): Promise<readonly Readonly<Record<string, unknown>>[]>;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(

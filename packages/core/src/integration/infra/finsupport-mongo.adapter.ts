@@ -51,6 +51,7 @@ export const FINSUPPORT_COLLECTIONS = {
   stockTradingData: 'tcsc_stock_trading_data',
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
+  tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   tcifAccountBalance: 'tcam_tcif_account_balances',
   tcifInvestmentActivities: 'tcam_tcif_investment_activities',
   tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
@@ -375,6 +376,16 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       { projection: { cdts: 1, kqhd: 1, other: 1, portfolios: 1, taiSanKhac: 1, totalIII: 1 } },
     );
     return d ? (d as unknown as Awaited<ReturnType<FinsupportReadPort['findTcifInvestmentActivity']>>) : null;
+  }
+
+  async listTcgfMonthlyReports(periods: readonly { readonly year: number; readonly month: number }[]) {
+    if (!periods.length) return [];
+    return this.col(FINSUPPORT_COLLECTIONS.tcgfMonthlyReport)
+      .find(
+        { $or: periods.map((p) => ({ year: p.year, month: p.month })) },
+        { sort: { year: 1, month: 1 }, projection: { _id: 0, createdAt: 0, updatedAt: 0 } },
+      )
+      .toArray();
   }
 
   async listTcgfUnitNavs() {
