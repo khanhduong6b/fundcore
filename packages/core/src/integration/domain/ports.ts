@@ -51,6 +51,10 @@ export interface BravoReportParams {
   TongHopNhapXuatTonTD: { fromDate: IsoDate; toDate: IsoDate };
   /** usp_Kct_SoChiTietCongNo */
   SoChiTietCongNo: { fromDate: IsoDate; toDate: IsoDate; account: string };
+  /** usp_Vcd_TongHopNhapXuatTonCK theo khách (CustomerId Bravo, rỗng = tất cả), chỉ dòng IsGroup = false */
+  TongHopNhapXuatTonCK: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
+  /** usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg (AccountLevel 9), chỉ dòng IsGroup = false */
+  CanDoiTaiKhoanNgoaiBang: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
 }
 export type BravoReportName = keyof BravoReportParams;
 
@@ -75,6 +79,16 @@ export interface MisaReadPort {
 }
 
 export const FLEX_READ_PORT = Symbol('FLEX_READ_PORT');
+
+/** Báo cáo/collection Flex lấy qua API nội bộ TCSC (finsupport TcscService.crawlFlex) – chỉ đọc */
+export type FlexReportKey = 'ROD0040' | 'RCI1020';
+export type FlexRow = Readonly<Record<string, unknown>>;
+export interface FlexReportPort {
+  readonly system: 'FLEX';
+  /** POST /flex/{key} {dateStr: DD/MM/YYYY, pipeline}: chỉ cho phép $match/$group/$sort/$project/$limit */
+  aggregate(key: FlexReportKey, dateStr: string, pipeline: readonly Record<string, unknown>[]): Promise<FlexRow[]>;
+}
+export const FLEX_REPORT_PORT = Symbol('FLEX_REPORT_PORT');
 export const BRAVO_READ_PORT = Symbol('BRAVO_READ_PORT');
 export const MISA_READ_PORT = Symbol('MISA_READ_PORT');
 

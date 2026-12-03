@@ -53,4 +53,33 @@ export const BRAVO_TCAM_REPORTS: { readonly [N in BravoReportName]: BravoRow[] }
     { CrspAccount: '5152', Description: 'Cổ tức AAA đợt 1', DebitAmount: 50_000 },
     { CrspAccount: '3388', Description: 'AAA khác', DebitAmount: 7 },
   ],
+
+  TongHopNhapXuatTonCK: [
+    {
+      ItemCode: 'AAA',
+      ItemName: 'Cổ phiếu AAA',
+      ReceiptQuantity: 100,
+      ReceiptAmount: 1_000_000,
+      DeliveryQuantity: 0,
+      DeliveryAmount: 0,
+      Amount2: 0,
+      IsGroup: false,
+    },
+    {
+      ItemCode: 'BBB',
+      ItemName: 'Cổ phiếu BBB',
+      ReceiptQuantity: 0,
+      ReceiptAmount: 0,
+      DeliveryQuantity: 50,
+      DeliveryAmount: 600_000,
+      Amount2: 600_000,
+      IsGroup: false,
+    },
+  ],
+  CanDoiTaiKhoanNgoaiBang: [
+    { ExpenseCatgId: 7579, Account: '02418', DebitAmount: 3_000, ExpenseCatgCode: 'NBXXX' },
+    { ExpenseCatgId: 6349, Account: '02417', DebitAmount: 2_500, ExpenseCatgCode: 'NBXXX' },
+    { ExpenseCatgId: 6443, Account: '02414', DebitAmount: 1_200, ExpenseCatgCode: 'NB701' },
+    { ExpenseCatgId: 7905, Account: '02414', DebitAmount: 800, ExpenseCatgCode: 'NB705' },
+  ],
 };

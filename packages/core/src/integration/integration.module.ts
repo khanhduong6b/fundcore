@@ -3,9 +3,16 @@ import { APP_CONFIG, type AppConfig } from '../platform';
 import { ReferenceModule } from '../reference';
 import { SyncBusinessDaysJob } from './application/sync-business-days.job';
 import { FINSUPPORT_READ_PORT, type FinsupportReadPort } from './domain/finsupport-ports';
-import { BRAVO_READ_PORT, type BravoReadPort, FLEX_READ_PORT } from './domain/ports';
+import {
+  BRAVO_READ_PORT,
+  type BravoReadPort,
+  FLEX_READ_PORT,
+  FLEX_REPORT_PORT,
+  type FlexReportPort,
+} from './domain/ports';
 import { BravoSqlAdapter, MssqlRunner } from './infra/bravo-sql.adapter';
 import { FinsupportMongoAdapter } from './infra/finsupport-mongo.adapter';
+import { FlexHttpAdapter } from './infra/flex-http.adapter';
 import { FlexStubAdapter } from './infra/flex-stub.adapter';
 import { LegacyConnections, lazyPort, notConfiguredPort } from './infra/legacy-connections';
 
@@ -16,10 +23,15 @@ import { LegacyConnections, lazyPort, notConfiguredPort } from './infra/legacy-c
     {
       provide: FLEX_READ_PORT,
       inject: [APP_CONFIG],
-      useFactory: (cfg: AppConfig) => {
-        if (cfg.FLEX_MODE === 'live') throw new Error('FLEX_MODE=live chưa được triển khai (phase 1)');
-        return new FlexStubAdapter();
-      },
+      useFactory: () => new FlexStubAdapter(),
+    },
+    {
+      provide: FLEX_REPORT_PORT,
+      inject: [APP_CONFIG],
+      useFactory: (cfg: AppConfig): FlexReportPort =>
+        cfg.FLEX_MODE === 'http' && cfg.FLEX_API_URL
+          ? new FlexHttpAdapter(cfg.FLEX_API_URL, cfg.FLEX_API_KEY)
+          : notConfiguredPort<FlexReportPort>('FLEX', 'FLEX_MODE=http + FLEX_API_URL'),
     },
     {
       provide: FINSUPPORT_READ_PORT,
@@ -45,6 +57,6 @@ import { LegacyConnections, lazyPort, notConfiguredPort } from './infra/legacy-c
     },
     SyncBusinessDaysJob,
   ],
-  exports: [FLEX_READ_PORT, FINSUPPORT_READ_PORT, BRAVO_READ_PORT, SyncBusinessDaysJob],
+  exports: [FLEX_READ_PORT, FLEX_REPORT_PORT, FINSUPPORT_READ_PORT, BRAVO_READ_PORT, SyncBusinessDaysJob],
 })
 export class IntegrationModule {}

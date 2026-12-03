@@ -31,12 +31,17 @@ export {
   type BravoRow,
   type BravoVsdTrade,
   FLEX_READ_PORT,
+  FLEX_REPORT_PORT,
   type FlexReadPort,
+  type FlexReportKey,
+  type FlexReportPort,
+  type FlexRow,
   MISA_READ_PORT,
   type MisaReadPort,
   type SourceRecord,
 } from './domain/ports';
 export { BravoSqlAdapter, type SqlQueryRunner, toVsdTrade } from './infra/bravo-sql.adapter';
 export { FINSUPPORT_COLLECTIONS, FinsupportMongoAdapter } from './infra/finsupport-mongo.adapter';
+export { assertReadOnlyPipeline, FlexHttpAdapter, FlexReadOnlyViolation } from './infra/flex-http.adapter';
 export { FlexStubAdapter } from './infra/flex-stub.adapter';
 export { IntegrationModule } from './integration.module';

@@ -13,7 +13,15 @@ const schema = z.object({
   DEV_USER: z.string().default('dev@local'),
   OIDC_TENANT_ID: z.string().optional(),
   OIDC_CLIENT_ID: z.string().optional(),
-  FLEX_MODE: z.enum(['stub', 'live']).default('stub'),
+  /** Flex qua API nội bộ TCSC (chỉ đọc: aggregate báo cáo/collection). off = báo cáo phụ thuộc báo lỗi rõ ràng.
+   * Lịch làm việc vẫn dùng FlexStubAdapter (quy tắc T2–T6) cho tới khi có nguồn lịch thật. */
+  FLEX_MODE: z.enum(['off', 'http']).default('off'),
+  FLEX_API_URL: z.string().optional(),
+  FLEX_API_KEY: z.string().optional(),
+  /** TK lưu ký đặc biệt (finsupport hard-code userSpecial): không tính phí phân bổ. Danh sách cách nhau dấu phẩy */
+  FLEX_CUSTODY_ACCOUNTS: z.string().default(''),
+  /** TK lưu ký có giao dịch nằm ở Flex (ROD0040/RCI1020) – finsupport userSpecial[1] */
+  FLEX_TRADE_CUSTODY_ACCOUNT: z.string().default(''),
   JOB_SYNC_BUSINESS_DAYS_CRON: z.string().default('0 6 * * 1-5'),
   /** Nguồn dữ liệu finsupport (Mongo, chỉ đọc). off = không cấu hình, báo cáo phụ thuộc sẽ báo lỗi rõ ràng */
   FINSUPPORT_MODE: z.enum(['off', 'mongo']).default('off'),

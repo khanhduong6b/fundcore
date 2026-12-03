@@ -212,6 +212,12 @@ export interface FinsupportReadPort {
   findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number): Promise<number | null>;
   /** tcam_qlts_nav_report của ngày */
   listNavReportsByDate(dateInt: number): Promise<LegacyNav[]>;
+  /** bảng kê chứng từ Bravo đã lưu (bravo_tcam_bangkechungtu) theo CustomerId – mỗi bản ghi là danh sách dòng của 1 ngày */
+  listBravoVoucherDays(
+    fromDateInt: number,
+    toDateInt: number,
+    customerId?: string,
+  ): Promise<Readonly<Record<string, unknown>>[][]>;
   /** beta cổ phiếu (tcsc_fiin_beta: ticker, beta) */
   listBetas(): Promise<{ ticker: string; beta: DecimalString | null }[]>;
   /** CB factors mọi khách tại ngày */

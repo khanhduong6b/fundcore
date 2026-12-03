@@ -55,6 +55,7 @@ export const FINSUPPORT_COLLECTIONS = {
   manualCbFactor: 'tcam_qlts_manual_cbfactors',
   beta: 'tcsc_fiin_betas',
   navReport: 'tcam_qlts_nav_reports',
+  bravoBangKeChungTu: 'bravo_tcam_bangkechungtus',
 } as const;
 
 const WARNING_OVER_THRESHOLD = 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch';
@@ -381,6 +382,18 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
   async listNavReportsByDate(dateInt: number) {
     const docs = await this.col(FINSUPPORT_COLLECTIONS.navReport).find({ dateInt }).toArray();
     return docs.map(toNav);
+  }
+
+  async listBravoVoucherDays(fromDateInt: number, toDateInt: number, customerId?: string) {
+    // finsupport truyền CustomerId: undefined khi xem tất cả => mongoose bỏ điều kiện
+    const filter: Doc = { dateInt: { $gte: fromDateInt, $lte: toDateInt } };
+    if (customerId) filter.CustomerId = customerId;
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.bravoBangKeChungTu).find(filter).toArray();
+    // finsupport lặp `doc[j]` như mảng; bản ghi thực có thể là mảng dòng (rows/data) – chấp nhận cả hai dạng (D12)
+    return docs.map((d) => {
+      const rows = Array.isArray(d.rows) ? d.rows : Array.isArray(d.data) ? d.data : [];
+      return rows as Record<string, unknown>[];
+    });
   }
 
   async listBetas() {

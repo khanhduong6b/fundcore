@@ -9,6 +9,7 @@ import {
   BRAVO_READ_PORT,
   type BravoReportName,
   type BravoVsdTrade,
+  FLEX_REPORT_PORT,
   FundcoreCoreModule,
   ReportingFacade,
   type ReportResult,
@@ -43,6 +44,10 @@ beforeAll(async () => {
     FINSUPPORT_MODE: 'mongo',
     FINSUPPORT_MONGODB_URI: legacyUri,
     FINSUPPORT_LEGACY_TZ: 'Asia/Ho_Chi_Minh',
+    FLEX_MODE: 'http',
+    FLEX_API_URL: 'http://flex.test',
+    FLEX_TRADE_CUSTODY_ACCOUNT: 'TKFLEX',
+    FLEX_CUSTODY_ACCOUNTS: 'TKFLEX,TK001',
   });
   const trades: BravoVsdTrade[] = [
     {
@@ -71,9 +76,32 @@ beforeAll(async () => {
     getVsdTrades: async () => trades,
     runReport: async (name: BravoReportName) => BRAVO_TCAM_REPORTS[name],
   };
+  const fakeFlex = {
+    system: 'FLEX',
+    aggregate: async (key: string) => {
+      if (key === 'ROD0040')
+        return [
+          {
+            ItemCode: 'CCC',
+            ItemName: 'Cổ phiếu CCC',
+            ReceiptQuantity: 10,
+            ReceiptAmount: 100_000,
+            DeliveryQuantity: 5,
+            Amount2: 55_000,
+            FeeBuy: 150,
+            FeeSell: 80,
+            taxSellAMT: 55,
+          },
+        ];
+      if (key === 'RCI1020') return [{ taxTNCNCoTuc: 42 }];
+      return [];
+    },
+  };
   const mod = await Test.createTestingModule({ imports: [FundcoreCoreModule.forRoot()] })
     .overrideProvider(BRAVO_READ_PORT)
     .useValue(fakeBravo)
+    .overrideProvider(FLEX_REPORT_PORT)
+    .useValue(fakeFlex)
     .compile();
   const app = await mod.init();
   close = () => app.close();
@@ -364,5 +392,31 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     });
     expect(c.body.subarray(0, 5).toString()).toBe('%PDF-');
     expect(c.filename).toBe('Khách hàng Hai_20260930.pdf');
+  });
+  it('Q16 trade summary: Bravo + Flex (TKFLEX) và Bravo-only', async () => {
+    const all = await reports.run('tcam.trade-summary', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, today);
+    const sum = rowsOf(all, 'summary');
+    const by = (k: string) => sum.find((r) => r.key === k)?.value;
+    // Bravo buy 1_000_000 + Flex buy 100_000
+    expect(vnd(by('buyTotalAmount'))).toBe(1_100_000);
+    expect(vnd(by('sellTotalAmount'))).toBe(655_000); // 600_000 + 55_000
+    expect(vnd(by('feeBrokerBuy'))).toBe(3_150); // 3000 + 150
+    expect(vnd(by('taxTNCNCoTuc'))).toBe(800); // off-balance ghi đè Flex (42) trong mode all
+    const flexOnly = await reports.run(
+      'tcam.trade-summary',
+      { fromDate: '2026-09-01', toDate: '2026-09-30', custodycd: 'TKFLEX' },
+      admin,
+      today,
+    );
+    expect(vnd(rowsOf(flexOnly, 'summary').find((r) => r.key === 'buyTotalAmount')?.value)).toBe(100_000);
+    expect(vnd(rowsOf(flexOnly, 'summary').find((r) => r.key === 'taxTNCNCoTuc')?.value)).toBe(42);
+    const bravoOnly = await reports.run(
+      'tcam.trade-summary',
+      { fromDate: '2026-09-01', toDate: '2026-09-30', custodycd: 'TK002' },
+      admin,
+      today,
+    );
+    expect(vnd(rowsOf(bravoOnly, 'summary').find((r) => r.key === 'feeBrokerBuy')?.value)).toBe(3_000);
+    expect(vnd(rowsOf(bravoOnly, 'summary').find((r) => r.key === 'buyAllocationFee')?.value)).toBe(3_000); // 10M * 0.0003
   });
 });

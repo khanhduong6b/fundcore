@@ -16,6 +16,7 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
       customer_code: 'KH001',
       customerName: 'Khách hàng Một',
       depositAccountCode: 'TK001',
+      customerId: 'C001',
       status: 'Active',
       isQldm: true,
       listContracts: [
@@ -33,6 +34,7 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
       customer_code: 'KH002',
       customerName: 'Khách hàng Hai',
       depositAccountCode: 'TK002',
+      customerId: 'C002',
       status: 'Active',
       isQldm: true,
       listContracts: [
@@ -276,5 +278,15 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
   await db.collection(C.tcgfNav).insertMany([
     { dateInt: di('2026-09-29'), UnitNAV: 11000.456 },
     { dateInt: di('2026-10-01'), UnitNAV: 99999 },
+  ]);
+  await db.collection(C.bravoBangKeChungTu).insertMany([
+    {
+      dateInt: di('2026-09-02'),
+      CustomerId: 'C002',
+      rows: [
+        { Description: 'Mua chứng khoán', Amount: 10_000_000, Amount2: 0 },
+        { Description: 'Bán chứng khoán', Amount: 0, Amount2: 5_000_000 },
+      ],
+    },
   ]);
 }

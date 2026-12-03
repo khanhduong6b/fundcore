@@ -27,7 +27,16 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
   BangKeChungTuTD: 'exec [dbo].[usp_Vct_BangKeChungTuTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
   TongHopNhapXuatTonTD: 'exec [dbo].[usp_Vcd_TongHopNhapXuatTonTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
   SoChiTietCongNo: 'exec [usp_Kct_SoChiTietCongNo] @_DocDate1=@fromDate, @_DocDate2=@toDate, @_Account=@account',
+  TongHopNhapXuatTonCK:
+    "exec [dbo].[usp_Vcd_TongHopNhapXuatTonCK]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_BranchCode = 'A02'",
+  CanDoiTaiKhoanNgoaiBang:
+    "exec usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_AccountLevel = 9, @_BranchCode = 'A02'",
 };
+const GROUP_FILTERED: ReadonlySet<BravoReportName> = new Set([
+  'TongHopNhapXuatTon',
+  'TongHopNhapXuatTonCK',
+  'CanDoiTaiKhoanNgoaiBang',
+]);
 const ALLOWED_EXEC = new Set(Object.values(BRAVO_REPORT_SQL));
 
 /** Runner thật dùng pool mssql. Chỉ chạy SELECT cố định hoặc stored procedure báo cáo trong danh sách cho phép. */
@@ -39,6 +48,7 @@ export class MssqlRunner implements SqlQueryRunner {
     const req = this.pool.request();
     for (const [k, v] of Object.entries(params)) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(v)) req.input(k, sql.Date, new Date(`${v}T00:00:00Z`));
+      else if (v === '') req.input(k, null);
       else req.input(k, v);
     }
     const r = await req.query(text);
@@ -76,7 +86,7 @@ export class BravoSqlAdapter implements BravoReadPort {
   async runReport<N extends BravoReportName>(name: N, params: BravoReportParams[N]): Promise<BravoRow[]> {
     const rows = await this.runner.query(BRAVO_REPORT_SQL[name], { ...params } as Record<string, string>);
     // finsupport lọc IsGroup == false cho tổng hợp nhập xuất tồn
-    return name === 'TongHopNhapXuatTon' ? rows.filter((r) => r.IsGroup === false || r.IsGroup === 0) : rows;
+    return GROUP_FILTERED.has(name) ? rows.filter((r) => r.IsGroup === false || r.IsGroup === 0) : rows;
   }
 
   async getCashFlows(_f: FundCode, _a: IsoDate, _b: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]> {

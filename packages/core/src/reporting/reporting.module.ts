@@ -17,6 +17,7 @@ import {
   TcamTwrReport,
 } from './application/tcam/portfolio.reports';
 import { TcamProTradeReport } from './application/tcam/pro-trade.report';
+import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report';
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamFeeService } from './application/tcam-fee.service';
 import { WorkingDays } from './application/working-days';
@@ -38,6 +39,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcamGroupPortfolioReport,
   TcamCbFactorsReport,
   TcamInvestmentSummaryReport,
+  TcamTradeSummaryReport,
   TcamCustomerOverviewReport,
   TcamNavByMonthReport,
 ];
