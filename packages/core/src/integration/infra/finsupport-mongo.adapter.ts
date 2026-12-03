@@ -266,6 +266,14 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     return docs.map(toTwr);
   }
 
+  async findIndexOnOrBefore(symbol: string, dateInt: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.dailyIndex).findOne(
+      { symbol, dateInt: { $lte: dateInt } },
+      { sort: { dateInt: -1 } },
+    );
+    return d ? { dateInt: legacyInt(d.dateInt), value: legacyDecimal(d.valueIndexes) } : null;
+  }
+
   async listIndex(symbol: string, fromDateInt: number, toDateInt: number) {
     const docs = await this.col(FINSUPPORT_COLLECTIONS.dailyIndex)
       .find({ symbol, dateInt: { $gte: fromDateInt, $lte: toDateInt } }, { sort: { dateInt: 1 } })

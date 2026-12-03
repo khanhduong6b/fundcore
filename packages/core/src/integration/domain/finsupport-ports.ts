@@ -183,6 +183,8 @@ export interface FinsupportReadPort {
   listTwr(clientId: string, fromDateInt: number, toDateInt: number): Promise<LegacyTwr[]>;
   findTwrAt(pairs: readonly { clientId: string; dateInt: number }[]): Promise<LegacyTwr[]>;
   listIndex(symbol: string, fromDateInt: number, toDateInt: number): Promise<LegacyIndexPoint[]>;
+  /** MDDSDailyIndexData.findOne({symbol, dateInt ≤ d}).sort({dateInt: -1}) */
+  findIndexOnOrBefore(symbol: string, dateInt: number): Promise<LegacyIndexPoint | null>;
   listCurrentCapital(fromDateInt: number, toDateInt: number): Promise<LegacyCurrentCapital[]>;
   /** tcam_qlts_report_data.danhMuc của ngày (do job finsupport lưu) */
   getDanhMucSnapshot(dateInt: number): Promise<LegacyDanhMucRow[] | null>;

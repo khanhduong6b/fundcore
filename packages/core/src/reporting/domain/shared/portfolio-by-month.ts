@@ -111,3 +111,20 @@ export function monthReportEnd(
   if (today.compare(recentOnOrBeforeNextMonthStart) <= 0) dateEnd = yesterday;
   return dateEnd;
 }
+
+/**
+ * F8 – lãi lỗ đã thực hiện TCIF từ Misa SoNhatKyChung (công thức mới finsupport):
+ * Σ(5114/9111) − Σ(9111/63214) + Σ(5111/9111); mỗi dòng cộng DebitAmount || CreditAmount.
+ */
+export function misaRealizedPl(rows: readonly Readonly<Record<string, unknown>>[]): Decimal {
+  const total = new Map<string, Decimal>();
+  const keep = new Set(['5114-9111', '9111-63214', '9111-63181', '5111-9111']);
+  for (const r of rows) {
+    const k = `${String(r.AccountNumber ?? '')}-${String(r.CorrespondingAccountNumber ?? '')}`;
+    if (!keep.has(k)) continue;
+    const d = n(r.DebitAmount);
+    total.set(k, (total.get(k) ?? new Decimal(0)).plus(d.isZero() ? n(r.CreditAmount) : d));
+  }
+  const g = (k: string) => total.get(k) ?? new Decimal(0);
+  return g('5114-9111').minus(g('9111-63214')).plus(g('5111-9111'));
+}

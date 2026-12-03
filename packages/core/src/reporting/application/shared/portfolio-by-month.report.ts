@@ -10,7 +10,8 @@ import {
 } from '../../../integration';
 import type { ReportDefinition, ReportParams, ReportResult } from '../../domain/report-model';
 import { ReportParamError } from '../../domain/report-model';
-import { buildPortfolioByMonth } from '../../domain/shared/portfolio-by-month';
+import { buildPortfolioByMonth, misaRealizedPl } from '../../domain/shared/portfolio-by-month';
+import { REALIZED_ACCOUNT_PAIRS, sumRealizedMonth } from '../../domain/tcam/pro-trade';
 import type { ReportContext, ReportHandler } from '../report-handler';
 import { col, parseIntParam, result } from '../report-kit';
 import { WorkingDays } from '../working-days';
@@ -81,6 +82,15 @@ function summaryTable(built: ReturnType<typeof buildPortfolioByMonth>) {
   };
 }
 
+function extrasTable(rows: { key: string; label: string; value: string }[]) {
+  return {
+    key: 'extras',
+    title: 'Lãi lỗ đã thực hiện / VN-Index',
+    columns: [col('key', 'Mã'), col('label', 'Chỉ tiêu'), col('value', 'Giá trị', 'decimal', 2)],
+    rows,
+  };
+}
+
 /** Q24 – portfolioByMonth TCAM (Bravo XNT + giá/ngành Mongo). Email ngoài phạm vi. */
 @Injectable()
 export class TcamPortfolioByMonthReport implements ReportHandler {
@@ -117,11 +127,39 @@ export class TcamPortfolioByMonthReport implements ReportHandler {
       codes.length ? this.fs.listSymbolBranches(codes) : [],
     ]);
     const built = buildPortfolioByMonth(inventory, prices, branches, { codeKey: 'ItemCode' });
+    // laiLoDaThucHien (từ đầu năm `year`) / laiLoDaThucHienMonth (từ đầu tháng của dateEnd) = reportLaiLoDaThucHien_TCAM
+    const listings = (fromDate: string) =>
+      Promise.all(
+        REALIZED_ACCOUNT_PAIRS.map((p) =>
+          this.bravo.runReport('TransactionListing', {
+            fromDate,
+            toDate: dateEnd.iso,
+            debitAccounts: p.debit,
+            creditAccounts: p.credit,
+          }),
+        ),
+      );
+    const [ytd, mtd, vnindex] = await Promise.all([
+      listings(`${year}-01-01`),
+      listings(`${dateEnd.iso.slice(0, 7)}-01`),
+      this.fs.findIndexOnOrBefore('VNINDEX', dateEnd.toDateInt()),
+    ]);
+    const extras = extrasTable([
+      { key: 'laiLoDaThucHien', label: 'Lãi lỗ đã thực hiện lũy kế năm', value: sumRealizedMonth(ytd).toFixed() },
+      { key: 'laiLoDaThucHienMonth', label: 'Lãi lỗ đã thực hiện trong tháng', value: sumRealizedMonth(mtd).toFixed() },
+      { key: 'vnindexClose', label: 'VN-Index đóng cửa', value: vnindex ? vnindex.value : '' },
+    ]);
     return result(
       this.definition,
       { month: String(month), year: String(year), dateEnd: dateEnd.iso },
-      [portfolioTable(`Danh mục TCAM ${month}/${year} (đến ${dateEnd.iso})`, built), summaryTable(built)],
-      { notes: ['laiLoDaThucHien / vnindexClose: chưa port đủ SP Bravo', 'sendPortfolioEmail: ngoài phạm vi'] },
+      [portfolioTable(`Danh mục TCAM ${month}/${year} (đến ${dateEnd.iso})`, built), summaryTable(built), extras],
+      {
+        notes: [
+          'Lãi lỗ đã thực hiện = TransactionListing 138811/5152 + 1311/5151 − 6351/12111 (6353/3311 bị finsupport bỏ)',
+          'sendPortfolioEmail: ngoài phạm vi',
+        ],
+        warnings: vnindex ? [] : ['Không có VN-Index đến ngày cuối kỳ'],
+      },
     );
   }
 }
@@ -134,7 +172,7 @@ export class TcifPortfolioByMonthReport implements ReportHandler {
     code: 'F8',
     fund: 'TCIF',
     title: 'TCIF – Danh mục theo tháng',
-    description: 'Port getTcifPortfolioDataByMonth (phần XNT): Misa TongHopKho + giá/ngành.',
+    description: 'Port getTcifPortfolioDataByMonth: Misa TongHopKho + giá/ngành + lãi lỗ đã thực hiện (SoNhatKyChung).',
     legacyRoutes: ['GET /tcif/portfolioByMonth'],
     params: [P_MONTH, P_YEAR],
     exports: ['xlsx'],
@@ -162,11 +200,30 @@ export class TcifPortfolioByMonthReport implements ReportHandler {
       codeKey: 'InventoryItemCode',
       amountKey: 'ClosingAmount',
     });
+    // laiLoDaThucHien(Month): SoNhatKyChung [đầu tháng|đầu năm, ngày cuối tháng dương lịch]
+    const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    const [nkcMonth, nkcYear] = await Promise.all([
+      this.misa.runReport('SoNhatKyChung', { fromDate: start.iso, toDate: lastDay }),
+      this.misa.runReport('SoNhatKyChung', { fromDate: `${year}-01-01`, toDate: lastDay }),
+    ]);
+    const extras = extrasTable([
+      { key: 'laiLoDaThucHien', label: 'Lãi lỗ đã thực hiện lũy kế năm', value: misaRealizedPl(nkcYear).toFixed() },
+      {
+        key: 'laiLoDaThucHienMonth',
+        label: 'Lãi lỗ đã thực hiện trong tháng',
+        value: misaRealizedPl(nkcMonth).toFixed(),
+      },
+    ]);
     return result(
       this.definition,
       { month: String(month), year: String(year), dateEnd: dateEnd.iso },
-      [portfolioTable(`Danh mục TCIF ${month}/${year}`, built), summaryTable(built)],
-      { notes: ['SoNhatKyChung KQHĐKD kèm theo tháng: xem tcif.kqhdkd', 'email ngoài phạm vi'] },
+      [portfolioTable(`Danh mục TCIF ${month}/${year}`, built), summaryTable(built), extras],
+      {
+        notes: [
+          'Lãi lỗ đã thực hiện = NKC 5114/9111 − 9111/63214 + 5111/9111 (công thức mới finsupport)',
+          'email ngoài phạm vi',
+        ],
+      },
     );
   }
 }
