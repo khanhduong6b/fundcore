@@ -78,6 +78,12 @@ export interface LegacyAmountDetail {
   readonly amount: DecimalString;
 }
 
+export interface PL5CbDetail {
+  readonly expenseCatgCode: string;
+  readonly accountCode: string;
+  readonly amount: string;
+}
+
 export interface LegacyCbFactors {
   readonly dateInt: number;
   readonly clientId: string | null;
@@ -278,6 +284,16 @@ export interface FinsupportReadPort {
     clientId: string,
     dateInts: readonly number[],
   ): Promise<readonly { readonly dateInt: number; readonly amount: string }[]>;
+  /** tcam_qlts_cbfactors theo client_id + dateInt (PL5): chi tiết phải thu/trả giữ ExpenseCatgCode + accountCode */
+  findCbFactorDetailsByClient(
+    clientId: string,
+    dateInt: number,
+  ): Promise<{
+    readonly phaiThuDetails: readonly PL5CbDetail[];
+    readonly phaiTraDetails: readonly PL5CbDetail[];
+  } | null>;
+  /** tcam_qlts_contracts findOne({customer_code, docNo}) – product_type (PL5 ngân hàng lưu ký) */
+  findTcamContractProductType(customerCode: string, docNo: string): Promise<string | null>;
   /** tcam_qlts_tcgf_ctv_settings findOne({}) */
   getTcgfCtvSetting(): Promise<Readonly<Record<string, unknown>> | null>;
   /** tcam_qlts_tcgf_ctv_fee_datas / _details đã chốt (isLatest) của tháng */

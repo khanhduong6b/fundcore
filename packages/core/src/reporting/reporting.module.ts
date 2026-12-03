@@ -68,6 +68,7 @@ import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report
 import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
+import { TCAM_CUSTODIAN_MODEL, TcamCustodianNameSchema } from './infra/schemas/tcam-custodian-name.schema';
 import { TCGF_CTV_DEFAULT_MODEL, TcgfCtvDefaultSettingSchema } from './infra/schemas/tcgf-ctv-default-setting.schema';
 import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
 import {
@@ -152,6 +153,7 @@ export const REPORT_HANDLER_CLASSES = [
       { name: TCGF_NAV_MANUAL_MODEL, schema: TcgfNavManualSchema },
       { name: TCIF_PERF_BASELINE_MODEL, schema: TcifPerformanceBaselineSchema },
       { name: TCGF_CTV_DEFAULT_MODEL, schema: TcgfCtvDefaultSettingSchema },
+      { name: TCAM_CUSTODIAN_MODEL, schema: TcamCustodianNameSchema },
     ]),
     IntegrationModule,
     ReferenceModule,

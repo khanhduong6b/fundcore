@@ -185,3 +185,322 @@ export function pl5TableIV(perDay: readonly (readonly Row[])[]): (Row & { Type: 
 export function pl5CashDeposit(balances: readonly { amount: string }[]): { trong_ky: Decimal; ky_truoc: Decimal } {
   return { trong_ky: num(balances[1]?.amount), ky_truoc: num(balances[0]?.amount) };
 }
+
+// ───────────── Phần I / III: danh mục cổ phiếu theo khách (getPortfolioStockByCustomer) + CB factors ─────────────
+
+export interface Pl5Holding {
+  readonly itemCode: string;
+  readonly itemName: string;
+  readonly itemGroupCode: string;
+  readonly stockExchangeCode: string;
+  /** null = finsupport undefined (không có tồn cuối tháng trước) */
+  readonly openInventory: Decimal | null;
+  readonly closeInventory: Decimal;
+  readonly marketPrice: Decimal;
+  /** sau calMarketAmount: CPCY = closeInventory × 10000 */
+  readonly marketAmount: Decimal;
+  readonly closeUnitCost: Decimal;
+}
+export interface Pl5BravoHolding {
+  readonly itemCode: string;
+  readonly itemName: string | null;
+  readonly closeInventory: string;
+  readonly closeUnitCost: string;
+  readonly itemGroupCode: string | null;
+  readonly stockExchangeCode: string | null;
+}
+export interface Pl5FlexAsset {
+  readonly symbol: string;
+  readonly assetId: string;
+  readonly volume: string;
+  readonly costPrice: string;
+}
+
+const CPCY_PRICE = new Decimal(10000);
+
+/** = getPortfolioStockByCustomer + calMarketAmount (đặt marketAmount CPCY = KL × 10000) */
+export function pl5Portfolio(
+  bravo: readonly Pl5BravoHolding[],
+  flex: readonly Pl5FlexAsset[],
+  bravoPre: readonly Pl5BravoHolding[],
+  flexPre: readonly Pl5FlexAsset[],
+  prices: ReadonlyMap<string, Decimal>,
+): Pl5Holding[] {
+  const preB = new Map(bravoPre.map((e) => [e.itemCode, num(e.closeInventory)]));
+  const preF = new Map(flexPre.map((e) => [e.symbol, num(e.volume)]));
+  const out: Pl5Holding[] = bravo.map((b) => {
+    const price = prices.get(b.itemCode) ?? Z;
+    return {
+      itemCode: b.itemCode,
+      itemName: b.itemName ?? '',
+      itemGroupCode: b.itemGroupCode ?? '',
+      stockExchangeCode: b.stockExchangeCode ?? '',
+      openInventory: preB.get(b.itemCode) ?? null,
+      closeInventory: num(b.closeInventory),
+      marketPrice: price,
+      marketAmount: num(b.closeInventory).times(price),
+      closeUnitCost: num(b.closeUnitCost),
+    };
+  });
+  for (const f of flex.filter((x) => x.assetId === 'CK')) {
+    const price = prices.get(f.symbol) ?? Z;
+    out.push({
+      itemCode: f.symbol,
+      itemName: '',
+      itemGroupCode: '',
+      stockExchangeCode: '',
+      openInventory: preF.get(f.symbol) ?? null,
+      closeInventory: num(f.volume),
+      marketPrice: price,
+      marketAmount: num(f.volume).times(price),
+      closeUnitCost: num(f.costPrice),
+    });
+  }
+  const sold = (itemCode: string, open: Decimal, cost: Decimal): Pl5Holding => ({
+    itemCode,
+    itemName: '',
+    itemGroupCode: '',
+    stockExchangeCode: '',
+    openInventory: open,
+    closeInventory: Z,
+    marketPrice: Z,
+    marketAmount: Z,
+    closeUnitCost: cost,
+  });
+  const keys = new Set(out.map((x) => x.itemCode));
+  for (const p of bravoPre)
+    if (!keys.has(p.itemCode)) out.push(sold(p.itemCode, num(p.closeInventory), num(p.closeUnitCost)));
+  const keys2 = new Set(out.map((x) => x.itemCode));
+  // finsupport: preFlexData không lọc asset_id ở bước này
+  for (const p of flexPre) if (!keys2.has(p.symbol)) out.push(sold(p.symbol, num(p.volume), num(p.costPrice)));
+  return out.map((h) => (h.itemGroupCode === 'CPCY' ? { ...h, marketAmount: h.closeInventory.times(CPCY_PRICE) } : h));
+}
+
+export interface Pl5CbDetails {
+  readonly phaiThuDetails: readonly { expenseCatgCode: string; accountCode: string; amount: string }[];
+  readonly phaiTraDetails: readonly { expenseCatgCode: string; accountCode: string; amount: string }[];
+}
+export interface Pl5Pair {
+  readonly trong_ky: Decimal;
+  readonly ky_truoc: Decimal;
+}
+
+export const PL5_TABLE_I_KEYS: readonly [string, string][] = [
+  ['tien', '1. Tiền'],
+  ['tienGuiKhongKyHan', '  Tiền gửi không kỳ hạn'],
+  ['tienGuiCoKyHan3Thang', '  Tiền gửi có kỳ hạn ≤ 3 tháng'],
+  ['coPhieu', '2. Cổ phiếu'],
+  ['traiPhieu', '3. Trái phiếu'],
+  ['hopDongTienGui1Thang', '4. HĐ tiền gửi > 1 tháng'],
+  ['hopDongTienGuiTren3Thang', '5. HĐ tiền gửi > 3 tháng'],
+  ['phaiThuTuCoTucBangTien', '6. Phải thu cổ tức bằng tiền'],
+  ['laiDuocNhan', '7. Lãi được nhận'],
+  ['phaiThuTuGDBanCK', '8. Phải thu từ GD bán CK'],
+  ['cacKhoanPhaiThuKhac', '9. Các khoản phải thu khác'],
+  ['cacLoaiCKKhac', '10. Các loại CK khác'],
+  ['tongTs', 'I. Tổng tài sản'],
+  ['tienThanhToanMuaCK', '1. Phải trả mua CK'],
+  ['cacKhoanPhaiTraKhac', '2. Các khoản phải trả khác'],
+  ['phaiTraPhiQldm', '  Phải trả phí QLDM'],
+  ['phaiTraNganHangLuuKy', '  Phải trả ngân hàng lưu ký'],
+  ['phiMGCTCK', '  Phí môi giới CTCK'],
+  ['phaiTraPhiPhanBoMuaBanCK', '  Phí phân bổ mua bán CK'],
+  ['thueTNCNBanCk', '  Thuế TNCN bán CK'],
+  ['thueTNCNCoTucBangTienTable1', '  Thuế TNCN cổ tức bằng tiền'],
+  ['thueTNCNBanCkLaCoTuc', '  Thuế TNCN bán CK là cổ tức'],
+  ['khoanVayKhac', '  Khoản vay khác'],
+  ['laiVayGDKyQuy', '    Lãi vay GD ký quỹ'],
+  ['khoanVayGDKyQuy', '    Khoản vay GD ký quỹ'],
+  ['phiLuuKyCTCK', '    Phí lưu ký CTCK'],
+  ['tongNo', 'II. Tổng nợ'],
+  ['tongTsRong', 'III. Tài sản ròng'],
+];
+
+export interface Pl5TableIResult {
+  readonly rows: Readonly<Record<string, Pl5Pair>>;
+  readonly totalStockCurr: Decimal;
+  /** preMarketAmount theo itemCode cho chi tiết cổ phiếu */
+  readonly preMarket: ReadonlyMap<string, Decimal>;
+}
+
+const P0: Pl5Pair = { trong_ky: Z, ky_truoc: Z };
+const psum = (xs: readonly Pl5Pair[]): Pl5Pair =>
+  xs.reduce((a, x) => ({ trong_ky: a.trong_ky.plus(x.trong_ky), ky_truoc: a.ky_truoc.plus(x.ky_truoc) }), P0);
+
+const cbFinder =
+  (cur: Pl5CbDetails, pre: Pl5CbDetails, side: 'phaiThuDetails' | 'phaiTraDetails') =>
+  (expense: string, account: string): Pl5Pair => {
+    const f = (d: Pl5CbDetails) => d[side].find((e) => e.expenseCatgCode === expense && e.accountCode === account);
+    return { trong_ky: num(f(cur)?.amount), ky_truoc: num(f(pre)?.amount) };
+  };
+
+export function pl5TableI(
+  portfolio: readonly Pl5Holding[],
+  portfolioPre: readonly Pl5Holding[],
+  cash: { trong_ky: Decimal; ky_truoc: Decimal },
+  cb: Pl5CbDetails,
+  cbPre: Pl5CbDetails,
+): Pl5TableIResult {
+  const preMarket = new Map(portfolioPre.map((h) => [h.itemCode, h.marketAmount]));
+  let cur = Z;
+  let pre = Z;
+  for (const h of portfolio) {
+    cur = cur.plus(h.marketAmount);
+    pre = pre.plus(preMarket.get(h.itemCode) ?? Z);
+  }
+  const thu = cbFinder(cb, cbPre, 'phaiThuDetails');
+  const tra = cbFinder(cb, cbPre, 'phaiTraDetails');
+  const tienGuiKhongKyHan: Pl5Pair = cash;
+  const tien = psum([tienGuiKhongKyHan, P0]);
+  const coPhieu: Pl5Pair = { trong_ky: cur, ky_truoc: pre };
+  const phaiThuTuCoTucBangTien = thu('NB503', '02311');
+  const phaiThuTuGDBanCK = thu('NB501', '02313');
+  const tienThanhToanMuaCK = tra('NB301', '02413');
+  const phaiTraNganHangLuuKy = tra('NB604', '02412');
+  const phaiTraPhiQldm = tra('NB607', '02411');
+  const phaiTraPhiPhanBoMuaBanCK = tra('NB601', '02416');
+  const thueTNCNBanCk = tra('NB701', '02414');
+  const thueTNCNCoTucBangTienTable1 = tra('NB703', '02414');
+  const thueTNCNBanCkLaCoTuc = tra('NB705', '02414');
+  const phiMGCTCK = psum([tra('NB501', '02417'), tra('NB914', '02418')]);
+  const laiVayGDKyQuy = tra('NB700', '024191');
+  const khoanVayGDKyQuy = tra('NB704', '024191');
+  const phiLuuKyCTCK = tra('NB710', '024192');
+  const khoanVayKhac = psum([laiVayGDKyQuy, khoanVayGDKyQuy, phiLuuKyCTCK]);
+  const cacKhoanPhaiTraKhac = psum([
+    phaiTraPhiQldm,
+    phaiTraNganHangLuuKy,
+    phiMGCTCK,
+    phaiTraPhiPhanBoMuaBanCK,
+    thueTNCNBanCk,
+    thueTNCNCoTucBangTienTable1,
+    thueTNCNBanCkLaCoTuc,
+    khoanVayKhac,
+  ]);
+  const tongTs = psum([tien, coPhieu, phaiThuTuCoTucBangTien, P0, phaiThuTuGDBanCK, P0, P0]);
+  const tongNo = psum([tienThanhToanMuaCK, cacKhoanPhaiTraKhac]);
+  return {
+    totalStockCurr: cur,
+    preMarket,
+    rows: {
+      tien,
+      tienGuiKhongKyHan,
+      tienGuiCoKyHan3Thang: P0,
+      coPhieu,
+      traiPhieu: P0,
+      hopDongTienGui1Thang: P0,
+      hopDongTienGuiTren3Thang: P0,
+      phaiThuTuCoTucBangTien,
+      laiDuocNhan: P0,
+      phaiThuTuGDBanCK,
+      cacKhoanPhaiThuKhac: P0,
+      cacLoaiCKKhac: P0,
+      tongTs,
+      tienThanhToanMuaCK,
+      cacKhoanPhaiTraKhac,
+      phaiTraPhiQldm,
+      phaiTraNganHangLuuKy,
+      phiMGCTCK,
+      phaiTraPhiPhanBoMuaBanCK,
+      thueTNCNBanCk,
+      thueTNCNCoTucBangTienTable1,
+      thueTNCNBanCkLaCoTuc,
+      khoanVayKhac,
+      laiVayGDKyQuy,
+      khoanVayGDKyQuy,
+      phiLuuKyCTCK,
+      tongNo,
+      tongTsRong: {
+        trong_ky: tongTs.trong_ky.minus(tongNo.trong_ky),
+        ky_truoc: tongTs.ky_truoc.minus(tongNo.ky_truoc),
+      },
+    },
+  };
+}
+
+/** value / total || 0 như JS (0/0 → 0; x/0 → ±Infinity) */
+export function jsRatio(value: Decimal, total: Decimal): string {
+  if (total.isZero()) return value.isZero() ? '0' : value.isNegative() ? '-Infinity' : 'Infinity';
+  return value.div(total).toString();
+}
+
+export interface Pl5TableIIIRow {
+  readonly key: string;
+  readonly label: string;
+  readonly closeInventory: Decimal | null;
+  readonly value: Decimal;
+  readonly ratio: string;
+}
+export interface Pl5TableIIIResult {
+  readonly total: Decimal;
+  readonly summary: readonly Pl5TableIIIRow[];
+  readonly holdings: readonly { group: string; holding: Pl5Holding; ratio: string }[];
+}
+
+export function pl5TableIII(
+  portfolio: readonly Pl5Holding[],
+  totalStockCurr: Decimal,
+  cashCur: Decimal,
+  cb: Pl5CbDetails,
+  cbPre: Pl5CbDetails,
+): Pl5TableIIIResult {
+  const cpny = portfolio.filter((e) => e.itemGroupCode === 'CPNY');
+  const mucA = cpny.filter((e) => e.stockExchangeCode !== 'UPCOM');
+  const dky = cpny.filter((e) => e.stockExchangeCode === 'UPCOM');
+  const cpcy = portfolio.filter((e) => e.itemGroupCode === 'CPCY');
+  const inv = (xs: readonly Pl5Holding[]) => xs.reduce((a, x) => a.plus(x.closeInventory), Z);
+  const mv = (xs: readonly Pl5Holding[]) => xs.reduce((a, x) => a.plus(x.marketAmount), Z);
+  const thu = cbFinder(cb, cbPre, 'phaiThuDetails');
+  const phaiThuVeGDBanCK = thu('NB501', '02313').trong_ky;
+  const coTucBangTien = thu('NB503', '02311').trong_ky;
+  const cacKhoanPhaiThu = phaiThuVeGDBanCK.plus(coTucBangTien);
+  const tongTsIII = cacKhoanPhaiThu;
+  const tongTien = cashCur;
+  const total = totalStockCurr.plus(tongTsIII).plus(tongTien);
+  const r = (key: string, label: string, value: Decimal, closeInventory: Decimal | null = null): Pl5TableIIIRow => ({
+    key,
+    label,
+    closeInventory,
+    value,
+    ratio: jsRatio(value, total),
+  });
+  const zero = (key: string, label: string): Pl5TableIIIRow => ({
+    key,
+    label,
+    closeInventory: Z,
+    value: Z,
+    ratio: '0',
+  });
+  return {
+    total,
+    holdings: [
+      ...mucA.map((h) => ({ group: 'ckNiemYet.cpNiemYet', holding: h, ratio: jsRatio(h.marketAmount, total) })),
+      ...dky.map((h) => ({ group: 'ckNiemYet.coPhieuDKyGiaoDich', holding: h, ratio: jsRatio(h.marketAmount, total) })),
+      ...cpcy.map((h) => ({ group: 'ckChuaNiemYet.coPhieu', holding: h, ratio: jsRatio(h.marketAmount, total) })),
+    ],
+    summary: [
+      r('ckNiemYet', 'I. Chứng khoán niêm yết', mv(mucA).plus(mv(dky)), inv(mucA).plus(inv(dky))),
+      r('ckNiemYet.cpNiemYet', '  Cổ phiếu niêm yết', mv(mucA), inv(mucA)),
+      r('ckNiemYet.coPhieuDKyGiaoDich', '  Cổ phiếu đăng ký giao dịch', mv(dky), inv(dky)),
+      zero('ckNiemYet.ccq', '  Chứng chỉ quỹ'),
+      zero('ckNiemYet.traiPhieu', '  Trái phiếu'),
+      zero('ckNiemYet.ckKhac', '  Chứng khoán khác'),
+      r('ckChuaNiemYet', 'II. Chứng khoán chưa niêm yết', mv(cpcy), inv(cpcy)),
+      r('ckChuaNiemYet.coPhieu', '  Cổ phiếu', mv(cpcy), inv(cpcy)),
+      zero('ckChuaNiemYet.ccq', '  Chứng chỉ quỹ'),
+      zero('ckChuaNiemYet.traiPhieu', '  Trái phiếu'),
+      zero('ckChuaNiemYet.ckKhac', '  Chứng khoán khác'),
+      zero('taiSanKhac.hopDongTienGuiCoKyHan1Thang', 'III. HĐ tiền gửi có kỳ hạn > 1 tháng'),
+      r('taiSanKhac.cacKhoanPhaiThuTableIII', 'IV. Các khoản phải thu', cacKhoanPhaiThu),
+      r('taiSanKhac.phaiThuVeGDBanCK', '  Phải thu về GD bán CK', phaiThuVeGDBanCK),
+      r('taiSanKhac.coTucBangTien', '  Cổ tức bằng tiền', coTucBangTien),
+      zero('taiSanKhac.phaiThuKhac', '  Phải thu khác'),
+      r('taiSanKhac.tongTs', 'Tổng tài sản khác', tongTsIII),
+      r('tien.tien.tienGuiKhongKyHan', 'V. Tiền gửi không kỳ hạn', cashCur),
+      r('tien.tien.tienGuiCoKyHan3Thang', '  Tiền gửi có kỳ hạn ≤ 3 tháng', Z),
+      r('tien.tienGuiNganHang', '  Tiền gửi ngân hàng', Z),
+      r('tien.tongTien', 'Tổng tiền', tongTien),
+      r('tongDMDauTu', 'Tổng giá trị danh mục đầu tư', total),
+    ],
+  };
+}

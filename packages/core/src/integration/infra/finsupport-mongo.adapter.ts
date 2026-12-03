@@ -54,7 +54,7 @@ export const FINSUPPORT_COLLECTIONS = {
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   fiinTradingData: 'tcsc_fiin_trading_datas',
   tcgfDanhMuc: 'tcgf_danh_mucs',
-  tcamCustomerCashBalance: 'tcam_qlts_customer_cashbalances',
+  contract: 'tcam_qlts_contracts',
   tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
   tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
   tcgfInvestorCcqTrans: 'tcsc_fin_tcgf_investorccqtrans',
@@ -498,13 +498,33 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
   }
 
   async listTcamCustomerCashBalances(clientId: string, dateInts: readonly number[]) {
-    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcamCustomerCashBalance)
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.cashBalance)
       .find(
         { dateInt: { $in: [...dateInts] }, client_id: clientId },
         { projection: { _id: 0, dateInt: 1, amount: 1 }, sort: { dateInt: 1 } },
       )
       .toArray();
     return docs.map((d) => ({ dateInt: legacyInt(d.dateInt), amount: legacyDecimal(d.amount) }));
+  }
+
+  async findCbFactorDetailsByClient(clientId: string, dateInt: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.cbFactors).findOne({ dateInt, client_id: clientId });
+    if (!d) return null;
+    const det = (v: unknown) =>
+      (Array.isArray(v) ? (v as Doc[]) : []).map((x) => ({
+        expenseCatgCode: String(x.ExpenseCatgCode ?? ''),
+        accountCode: String(x.accountCode ?? ''),
+        amount: legacyDecimal(x.amount),
+      }));
+    return { phaiThuDetails: det(d.phaiThuDetails), phaiTraDetails: det(d.phaiTraDetails) };
+  }
+
+  async findTcamContractProductType(customerCode: string, docNo: string) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.contract).findOne(
+      { customer_code: customerCode, docNo },
+      { projection: { product_type: 1 } },
+    );
+    return d ? legacyString(d.product_type) : null;
   }
 
   async getTcgfCtvSetting() {

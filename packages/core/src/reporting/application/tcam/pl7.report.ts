@@ -271,7 +271,7 @@ export class TcamPl7Report implements ReportHandler {
         notes: [
           'D15: ngày LV = getPrevBusDate(date,2)[1]',
           'DETAIL getDetailCustomer và nhánh Flex trade summary: chưa port đủ – tradeSummary dùng Bravo (hasFlexData=false)',
-          'PL5 (getDataReportNDTUyThac): xem tcam.pl5 (phần II/IV đã port)',
+          'PL5 (getDataReportNDTUyThac): xem tcam.pl5',
         ],
       },
     );
