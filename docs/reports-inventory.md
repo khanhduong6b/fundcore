@@ -173,6 +173,14 @@ So sánh bỏ qua định dạng (khoảng trắng, nháy, chấm phẩy, dấu 
 
 `buildCustomerReportData`, `calculateFees`, `countDaysV2`, `crawlTongHopXuatNhapTonTCGF`, `downloadReportProTrade`, `getAssetScope` (TCIF), `getDataFeeQLDM`, `getDataKqHdKd` (TCIF: doanh thu đầu tư CK = 5115/9112 − 9112/5115), `getDataROAROAEQuy`, `getDataReportPerformanceLuyKe`, `getDataReportPerformenceTCIF` (NAV cố định lịch sử + lũy kế), `getDataWeekReportTCGF`, `getDinhKyData`, `getIncomeStatementSpotlight` (D16 theo 4212/4211), `getLastWorkingDay`, `getReportInvestmentSpotlight` (D17 = 5115/9112 − 9112/5115), `getReportPL7`, `getStockPrice`, `getTcifPortfolioDataByMonth`, `getTcifProTradeData`, `getTradeSummary`, `processWeekDataCalculations`.
 
-### Còn xử lý (đợt sau của cùng đối chiếu)
+### Đợt 2 của đối chiếu (đã sửa theo `main`)
 
-TCGF NAV ngày (tiền = 112111), pro-trade/danh mục TCAM (giá TCGF = UnitNAV, bỏ dòng tồn 0), pro-trade TCGF (cashIn = doanh thu đã thực hiện), TCIF BCTC `getData` (tái cấu trúc), trường `branch` danh mục.
+- **TCGF NAV ngày** (`buildTcgfNavReportRows`): dòng "1.1 Tài khoản hoạt động" = DebitBal2 TK `112111` (main); bỏ cộng `1123` của nhánh tcam.
+- **Pro-trade TCAM** (`getDataProTrade`): TCIF lãi/lỗ chưa thực hiện = 0 (main). Giữ giá TCIF nhập tay (`manualMarketPrice`, thay đổi chỉ có trên tcam) cho giá trị thị trường. Giá TCGF = `UnitNAV` gần nhất ≤ ngày, `roundIfEquity`, `isEquity` đã có trước đợt này.
+- **Danh mục TCAM** (`getTcamPortfolioData`/`ByMonth`): bỏ dòng `closingBalance > 0` có trên cả hai nhánh → không đổi.
+- **Pro-trade TCGF** (`buildTcgfProTradeSnapshot`): `cashIn` = doanh thu bán đã thực hiện trong tháng (`danhmucSellMonth.doanhThuSell`), không lấy `DeliveryAmount` (main).
+- **`branch`**: Q13 `getPorfolioStock` đã có ngành. Q12 `getPortfolioStockByCustomer` thêm cột Ngành (BranchLevel2). **Khác biệt có chủ ý:** main viết `find(item => item.symbol = itemCode)` (phép gán) → luôn lấy bản ghi đầu và ghi đè `symbol`; fundcore tra đúng theo mã.
+
+### Còn xử lý
+
+- TCIF BCTC `getData`: main tái cấu trúc lớn → cần rà riêng từng chỉ tiêu (chưa đổi).

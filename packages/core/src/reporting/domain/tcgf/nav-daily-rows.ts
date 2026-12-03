@@ -52,7 +52,8 @@ const ROW_DEFS: RowDef[] = [
     key: 'activeAccount',
     label: '1.1.Tài khoản hoạt động',
     level: 2,
-    source: { type: 'debitSum', accounts: ['112111', '1123'] },
+    // finsupport main: chỉ TK 112111 (DebitBal2); nhánh tcam cộng thêm 1123
+    source: { account: '112111', balanceField: 'DebitBal2' },
   },
   {
     key: 'blockedBuySecurities',

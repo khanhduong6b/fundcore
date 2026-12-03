@@ -122,7 +122,8 @@ export function tcgfProTradeSnapshot(i: ProTradeInput): { rows: ProTradeLine[]; 
     const volIncrease = toNum(d.ReceiptQuantity);
     const cashOut = toNum(d.ReceiptAmount);
     const volDecrease = toNum(d.DeliveryQuantity);
-    const cashIn = toNum(d.DeliveryAmount);
+    // finsupport main: tiền bán = doanh thu bán đã thực hiện trong tháng (danhmucSellMonth), không lấy DeliveryAmount Bravo
+    const cashIn = realized.get(code)?.revenue ?? Z;
     const openingBalanceVol = toNum(d.OpenInventory);
     const endingVol = openingBalanceVol.plus(volIncrease).minus(volDecrease);
     const dmCur = cur.get(code);

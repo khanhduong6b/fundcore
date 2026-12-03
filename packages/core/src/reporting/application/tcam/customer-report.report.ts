@@ -30,6 +30,8 @@ interface Holding {
   closeUnitCost: Decimal;
   marketPrice: Decimal;
   marketAmount: Decimal;
+  /** ngành cấp 2 (tcsc_symbol_branch) – finsupport main thêm data[i].branch */
+  branch?: string | null;
 }
 
 /** Q12 – Báo cáo khách hàng QLDM (dữ liệu của PDF gửi khách: buildCustomerReportData) */
@@ -111,6 +113,15 @@ export class TcamCustomerReport implements ReportHandler {
     // finsupport: mọi bản ghi Flex kỳ trước (không lọc asset_id) chưa có trong danh mục
     for (const p of prevFlex)
       if (!out.some((o) => o.itemCode === p.symbol)) out.push(sold(p.symbol, D(p.volume), D(p.costPrice)));
+    // finsupport main gán branch bằng find(item => item.symbol = itemCode) (phép gán '=' → luôn bản ghi đầu và ghi đè symbol).
+    // Khác biệt có chủ ý: tra đúng theo mã (===) và chỉ lấy BranchLevel2.
+    const branches = new Map(
+      (await this.fs.listSymbolBranches([...new Set(out.map((o) => o.itemCode))])).map((b) => [
+        b.symbol,
+        b.branchLevel2,
+      ]),
+    );
+    for (const o of out) o.branch = branches.get(o.itemCode) ?? null;
     return out;
   }
 
@@ -259,6 +270,7 @@ export class TcamCustomerReport implements ReportHandler {
           title: 'Danh mục cổ phiếu',
           columns: [
             col('itemCode', 'Mã CK'),
+            col('branch', 'Ngành'),
             col('closeInventory', 'Khối lượng', 'decimal', 0),
             col('closeUnitCost', 'Giá vốn', 'money'),
             col('marketPrice', 'Giá thị trường', 'money'),
@@ -270,6 +282,7 @@ export class TcamCustomerReport implements ReportHandler {
           rows: [
             ...holdings.map((h) => ({
               itemCode: h.itemCode,
+              branch: h.branch ?? null,
               closeInventory: s(h.closeInventory),
               closeUnitCost: s(h.closeUnitCost),
               marketPrice: s(h.marketPrice),

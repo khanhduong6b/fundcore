@@ -35,7 +35,7 @@ describe('buildTcgfNavReportRows', () => {
       },
     );
     const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
-    expect(Number(byKey.activeAccount?.value)).toBe(1500000);
+    expect(Number(byKey.activeAccount?.value)).toBe(1000000); // finsupport main: chỉ 112111 (không cộng 1123)
     expect(Number(byKey.securities?.value)).toBe(2000000);
     expect(Number(byKey.outstandingFundCertificates?.value)).toBe(100);
     expect(byKey.openFundNav?.value).toBeTruthy();

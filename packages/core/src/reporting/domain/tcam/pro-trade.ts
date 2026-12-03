@@ -144,7 +144,13 @@ export function computeProTrade(inp: ProTradeInputs): ProTradeResult {
     const marketValue = marketPrice.equals(round2(closeUnitCost))
       ? num(d.CloseAmount)
       : round0(closeInventory.times(mp));
-    const unrealized = eq ? round0(closeInventory.times(mp.minus(rIf(closeUnitCost)))) : marketValue.minus(totalCost);
+    // finsupport main: TCIF không tính lãi lỗ chưa thực hiện (= 0); giá TCIF nhập tay (nhánh tcam) vẫn dùng cho giá trị thị trường
+    const unrealized =
+      symbol === 'TCIF'
+        ? new Decimal(0)
+        : eq
+          ? round0(closeInventory.times(mp.minus(rIf(closeUnitCost))))
+          : marketValue.minus(totalCost);
     const r = realized.get(symbol) ?? new Decimal(0);
     const br = inp.branches.get(symbol);
     return {

@@ -12,7 +12,7 @@ describe('TCGF pro-trade snapshot (buildTcgfProTradeSnapshot)', () => {
       ReceiptQuantity: 50,
       ReceiptAmount: 600,
       DeliveryQuantity: 30,
-      DeliveryAmount: 450,
+      DeliveryAmount: 999, // main: cashIn không lấy DeliveryAmount
       CloseAmount: 1300,
     },
     { ItemCode: 'ZZZ', OpenInventory: 0, CloseInventory: 0, CloseAmount: 0 },
@@ -44,6 +44,7 @@ describe('TCGF pro-trade snapshot (buildTcgfProTradeSnapshot)', () => {
     expect(a?.unrealizedPnL.toFixed()).toBe('600');
     expect(a?.realizedPnL.toFixed()).toBe('170'); // round(450 − 300.3 + 20.4) = round(170.1)
     expect(a?.listed).toBe('HOSE');
+    expect(a?.cashIn.toFixed()).toBe('450'); // = doanhThuSell (finsupport main)
     const b = r.rows[1];
     expect(b?.openingBalanceTotalCost.toFixed()).toBe('95'); // danh mục ngày trước
     expect(b?.endingTotalCost.toFixed()).toBe('90');
