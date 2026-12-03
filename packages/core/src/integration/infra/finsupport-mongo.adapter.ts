@@ -52,6 +52,7 @@ export const FINSUPPORT_COLLECTIONS = {
   symbolBranch: 'tcsc_symbol_branches',
   tcgfNav: 'tcsc_fin_tcgf_navs',
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
+  fiinTradingData: 'tcsc_fiin_trading_datas',
   tcifAccountBalance: 'tcam_tcif_account_balances',
   tcifInvestmentActivities: 'tcam_tcif_investment_activities',
   tcgfXuatNhapTonCcq: 'tcsc_fin_tcgf_xuatnhaptonccqs',
@@ -386,6 +387,35 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
         { sort: { year: 1, month: 1 }, projection: { _id: 0, createdAt: 0, updatedAt: 0 } },
       )
       .toArray();
+  }
+
+  async listTcgfNavWithIndex(toDateInt: number) {
+    const navs = await this.col(FINSUPPORT_COLLECTIONS.tcgfNav)
+      .find({ dateInt: { $lte: toDateInt } }, { projection: { Quantity: 1, NAV: 1, UnitNAV: 1, dateInt: 1 } })
+      .sort({ dateInt: -1 })
+      .toArray();
+    const ints = [...new Set(navs.map((n) => legacyInt(n.dateInt)))];
+    const idx = ints.length
+      ? await this.col(FINSUPPORT_COLLECTIONS.fiinTradingData)
+          .find({ dateInt: { $in: ints } }, { projection: { dateInt: 1, value: 1 } })
+          .toArray()
+      : [];
+    const byDate = new Map<number, unknown[]>();
+    for (const d of idx) {
+      const k = legacyInt(d.dateInt);
+      byDate.set(k, [...(byDate.get(k) ?? []), d.value]);
+    }
+    return navs.flatMap((n) => {
+      const di = legacyInt(n.dateInt);
+      const base = {
+        dateInt: di,
+        quantity: legacyDecimalOrNull(n.Quantity),
+        nav: legacyDecimalOrNull(n.NAV),
+        unitNav: legacyDecimalOrNull(n.UnitNAV),
+      };
+      const vs = byDate.get(di);
+      return vs?.length ? vs.map((v) => ({ ...base, vnIndex: legacyDecimalOrNull(v) })) : [{ ...base, vnIndex: null }];
+    });
   }
 
   async listTcgfUnitNavs() {

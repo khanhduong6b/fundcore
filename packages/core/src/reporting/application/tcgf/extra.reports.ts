@@ -45,42 +45,6 @@ export class TcgfNavCcqReport implements ReportHandler {
   }
 }
 
-/** G2 – Báo cáo tuần (UnitNAV gần nhất; không PDF/email). */
-@Injectable()
-export class TcgfWeeklyReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcgf.weekly',
-    code: 'G2',
-    fund: 'TCGF',
-    title: 'TCGF – Báo cáo tuần',
-    description: 'Port getDataWeekReport (rút gọn): UnitNAV trong khoảng. PDF/email ngoài phạm vi.',
-    legacyRoutes: ['GET /cfo/tcgf/getDataWeekReport'],
-    params: [{ ...P_FROM, required: true }, P_TO],
-    exports: ['xlsx'],
-    sources: ['FINSUPPORT'],
-  };
-  constructor(@Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const to = parseDate(params.toDate, 'Đến ngày', ctx.clock.today);
-    const from = parseDate(params.fromDate, 'Từ ngày');
-    const navs = await this.fs.listTcgfUnitNavs();
-    const rows = navs.filter((n) => n.dateInt >= from.toDateInt() && n.dateInt <= to.toDateInt());
-    return result(
-      this.definition,
-      { fromDate: from.iso, toDate: to.iso },
-      [
-        {
-          key: 'week',
-          title: `NAV tuần ${from.iso}→${to.iso}`,
-          columns: [col('dateInt', 'Ngày', 'decimal', 0), col('unitNav', 'UnitNAV', 'decimal', 4)],
-          rows: rows.map((n) => ({ dateInt: String(n.dateInt), unitNav: n.unitNav })),
-        },
-      ],
-      { notes: ['AUM theo ĐLPP / PDF: chưa port'] },
-    );
-  }
-}
-
 /** G3 – KQHĐKD / tài sản ròng series (Bravo cân đối E01). */
 @Injectable()
 export class TcgfKqhdkdReport implements ReportHandler {

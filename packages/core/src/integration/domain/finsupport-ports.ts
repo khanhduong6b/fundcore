@@ -236,6 +236,16 @@ export interface FinsupportReadPort {
   listTcgfMonthlyReports(
     periods: readonly { readonly year: number; readonly month: number }[],
   ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** = TCGF_NAV.aggregate($match dateInt ≤ to, $lookup tcsc_fiin_trading_datas theo dateInt, $unwind giữ null) sort dateInt desc */
+  listTcgfNavWithIndex(toDateInt: number): Promise<
+    readonly {
+      readonly dateInt: number;
+      readonly quantity: DecimalString | null;
+      readonly nav: DecimalString | null;
+      readonly unitNav: DecimalString | null;
+      readonly vnIndex: DecimalString | null;
+    }[]
+  >;
   listTcgfUnitNavs(): Promise<{ readonly dateInt: number; readonly unitNav: DecimalString }[]>;
   listTcgfXuatNhapTonCcq(fromDateInt: number, toDateInt: number): Promise<Readonly<Record<string, unknown>>[]>;
   listTcgfNavManualInputs(
