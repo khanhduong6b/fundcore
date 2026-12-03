@@ -27,6 +27,7 @@ import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';
 import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './application/tcam/fees.reports';
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
+import { TcamKqhdkdReport } from './application/tcam/kqhdkd.report';
 import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customers.report';
 import { TcamNavReportCfoReport } from './application/tcam/nav-report-cfo.report';
 import { TcamOpexReport } from './application/tcam/opex.report';
@@ -151,6 +152,7 @@ export const REPORT_HANDLER_CLASSES = [
   TcamQtrrReport,
   TcamBchdReport,
   TcamKqhdkdBalanceReport,
+  TcamKqhdkdReport,
   TcamKsnbReport,
 ];
 

@@ -57,6 +57,7 @@ export const FINSUPPORT_COLLECTIONS = {
   contract: 'tcam_qlts_contracts',
   soTongHopTaiKhoan: 'tcam_sotonghoptaikhoans',
   tcgfCanDoiKeToan: 'tcsc_fin_tcgf_candoiketoans',
+  tcamChiPhi: 'tcam_qlts_chi_phis',
   tcamBangKeChungTu: 'tcam_bangkechungtus',
   tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
   tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
@@ -541,6 +542,15 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .find(
         { year, month, $or: [{ DebitAccount: { $regex: '^6' } }, { CreditAccount: { $regex: '^6' } }] },
         { projection: { _id: 0, Amount: 1, DeptCode: 1, ExpenseCatgCode: 1 } },
+      )
+      .toArray();
+  }
+
+  async listTcamChiPhi(year: number, months: readonly number[]) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcamChiPhi)
+      .find(
+        { year, month: { $in: [...months] } },
+        { projection: { _id: 0, ExpenseCatgCode: 1, ExpenseCatgName: 1, Amount: 1, month: 1, year: 1 } },
       )
       .toArray();
   }

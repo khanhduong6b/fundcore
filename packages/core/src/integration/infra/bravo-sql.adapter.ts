@@ -24,6 +24,7 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
   TongHopNhapXuatTon: 'exec [dbo].[usp_Vcd_TongHopNhapXuatTon]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
   TransactionListing:
     'exec usp_Kct_TransactionListing @_DocDate1= @fromDate, @_DocDate2 = @toDate, @_DebitAccountList = @debitAccounts, @_CreditAccountList=@creditAccounts',
+  TransactionListingAll: 'exec usp_Kct_TransactionListing @_DocDate1=@fromDate, @_DocDate2=@toDate',
   BangKeChungTuTD: 'exec [dbo].[usp_Vct_BangKeChungTuTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
   TongHopNhapXuatTonTD: 'exec [dbo].[usp_Vcd_TongHopNhapXuatTonTD]  @_DocDate1 = @fromDate, @_DocDate2 = @toDate',
   SoChiTietCongNo: 'exec [usp_Kct_SoChiTietCongNo] @_DocDate1=@fromDate, @_DocDate2=@toDate, @_Account=@account',

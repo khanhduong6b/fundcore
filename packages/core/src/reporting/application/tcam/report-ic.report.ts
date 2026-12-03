@@ -6,12 +6,20 @@ import { FINSUPPORT_READ_PORT, type FinsupportReadPort } from '../../../integrat
 import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '../../domain/report-model';
 import { ReportParamError } from '../../domain/report-model';
 import { fundNavGrowth, tcgfTaiSanRongSeries, tcgfVsIndexMonthly } from '../../domain/tcam/report-ic';
+import {
+  COCAU_CHI_PHI_CATEGORIES,
+  coCauChiPhi,
+  expenseBreakdown,
+  kqhdkdTable,
+  revenueBreakdown,
+} from '../../domain/tcam/report-ic-kqhdkd';
 import { TCAM_IC_SETTING_MODEL, type TcamIcReportSettingDoc } from '../../infra/schemas/tcam-ic-report-setting.schema';
 import type { ReportContext, ReportHandler } from '../report-handler';
 import { col, parseIntParam, result } from '../report-kit';
 import { TcgfMonthlyReport } from '../tcgf/monthly.report';
 import { TcifD27SeriesReport } from '../tcif/asset.reports';
 import { TcifPerformanceLuyKeReport } from '../tcif/performance.report';
+import { TcamKqhdkdReport } from './kqhdkd.report';
 
 const ddmmyyyy = (y: number, m0: number, d: number) => {
   const dt = new Date(Date.UTC(y, m0, d));
@@ -26,7 +34,8 @@ const tableRows = (r: ReportResult, key: string) => r.tables.find((t) => t.key =
 /**
  * C4 – BC KQKD gửi IC (exportBCKQKDSendIC / renderChartBCKQKDSendIC), phần dữ liệu.
  * Phần 1: thông tin kỳ, NAV quỹ TCIF/TCGF so với NAV gốc, hiệu quả TCIF/TCGF so với VN-Index.
- * Các khối KQHĐKD/cơ cấu TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
+ * Phần 2: tab KQHĐKD (bảng tháng, KPI vs kế hoạch, cơ cấu doanh thu/chi phí, chi phí theo tháng).
+ * Các khối ROAE-ROAA/cơ cấu TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
  */
 @Injectable()
 export class TcamReportIcReport implements ReportHandler {
@@ -43,7 +52,7 @@ export class TcamReportIcReport implements ReportHandler {
       { key: 'year', label: 'Năm', type: 'int', required: true },
     ],
     exports: ['xlsx'],
-    sources: ['FINSUPPORT', 'MISA'],
+    sources: ['FINSUPPORT', 'MISA', 'BRAVO'],
   };
   constructor(
     @Inject(FINSUPPORT_READ_PORT) private readonly fs: FinsupportReadPort,
@@ -51,6 +60,7 @@ export class TcamReportIcReport implements ReportHandler {
     private readonly tcifD27: TcifD27SeriesReport,
     private readonly tcifLuyKe: TcifPerformanceLuyKeReport,
     private readonly tcgfMonthly: TcgfMonthlyReport,
+    private readonly kqhdkd: TcamKqhdkdReport,
   ) {}
 
   async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
@@ -60,12 +70,23 @@ export class TcamReportIcReport implements ReportHandler {
     const conf = await this.settings.findOne({ key: 'default' }).lean();
     if (!conf) throw new ReportParamError('Thiếu cấu hình tcam_ic_report_settings (chạy migration)');
     const p = { year: String(year), month: String(month) };
-    const [d27, luyke, monthly, tsr] = await Promise.all([
+    const [d27, luyke, monthly, tsr, kq] = await Promise.all([
       this.tcifD27.run(p, ctx),
       this.tcifLuyKe.run(p, ctx),
       this.tcgfMonthly.run(p, ctx),
       this.fs.listTcgfTaiSanRong(year, month),
+      this.kqhdkd.compute(
+        year,
+        Array.from({ length: month }, (_, i) => i + 1),
+      ),
     ]);
+    const keHoach = {
+      lnttNam: dec(conf.keHoachLnttNam),
+      lnttQuy: dec(conf.keHoachLnttQuy),
+      lnttThang: dec(conf.keHoachLnttThang),
+    };
+    const tab = kqhdkdTable(kq.dataByMonth, keHoach);
+    const f = (x: { toFixed(): string }) => x.toFixed();
     const warnings: string[] = [];
     const tcifRow = tableRows(d27, 'd27').find((r) => r.year === String(year) && r.month === String(month));
     const tcgfRow = tcgfTaiSanRongSeries(tsr, year, month).find((r) => r.month === month);
@@ -144,13 +165,114 @@ export class TcamReportIcReport implements ReportHandler {
           ],
           rows: tcgfPerf,
         },
+        {
+          key: 'kqhdkdMonthly',
+          title: 'KQHĐKD theo tháng (đồng)',
+          columns: [
+            col('month', 'Tháng'),
+            col('doanhThu', 'Doanh thu', 'decimal', 0),
+            col('chiPhi', 'Chi phí', 'decimal', 0),
+            col('lntt', 'LNTT', 'decimal', 0),
+            col('luyKeQuy', 'Lũy kế quý', 'decimal', 0),
+            col('luyKeNam', 'Lũy kế năm', 'decimal', 0),
+            col('pctKeHoach', '% KH năm', 'decimal', 2),
+          ],
+          rows: [
+            ...tab.rows.map((r) => ({
+              month: String(r.month),
+              doanhThu: f(r.doanhThu),
+              chiPhi: f(r.chiPhi),
+              lntt: f(r.lntt),
+              luyKeQuy: f(r.luyKeQuy),
+              luyKeNam: f(r.luyKeNam),
+              pctKeHoach: f(r.pctKeHoach),
+            })),
+            {
+              month: 'Tổng',
+              doanhThu: f(tab.total.doanhThu),
+              chiPhi: f(tab.total.chiPhi),
+              lntt: f(tab.total.lntt),
+              luyKeQuy: f(tab.total.luyKeQuy),
+              luyKeNam: f(tab.total.luyKeNam),
+              pctKeHoach: f(tab.total.pctKeHoach),
+            },
+          ],
+        },
+        {
+          key: 'kqhdkdKpi',
+          title: 'LNTT so với kế hoạch (tỷ đồng)',
+          columns: [
+            col('period', 'Kỳ'),
+            col('lntt', 'LNTT', 'decimal', 2),
+            col('keHoach', 'Kế hoạch', 'decimal', 2),
+            col('variance', 'Chênh lệch', 'decimal', 2),
+            col('variancePct', '% chênh lệch', 'decimal', 2),
+          ],
+          rows: [
+            {
+              period: 'Năm',
+              lntt: f(tab.kpi.lnttNam),
+              keHoach: f(keHoach.lnttNam),
+              variance: f(tab.kpi.lnttNamVariance),
+              variancePct: f(tab.kpi.lnttNamVariancePct),
+            },
+            {
+              period: 'Quý',
+              lntt: f(tab.kpi.lnttQuy),
+              keHoach: f(keHoach.lnttQuy),
+              variance: f(tab.kpi.lnttQuyVariance),
+              variancePct: f(tab.kpi.lnttQuyVariancePct),
+            },
+            {
+              period: 'Tháng',
+              lntt: f(tab.kpi.lnttThang),
+              keHoach: f(keHoach.lnttThang),
+              variance: f(tab.kpi.lnttThangVariance),
+              variancePct: f(tab.kpi.lnttThangVariancePct),
+            },
+          ],
+        },
+        {
+          key: 'revenueBreakdown',
+          title: 'Cơ cấu doanh thu lũy kế (tỷ đồng)',
+          columns: [col('label', 'Nguồn'), col('value', 'Giá trị', 'decimal', 2)],
+          rows: revenueBreakdown(kq.doanhThu).map((x) => ({ label: x.label, value: f(x.value) })),
+        },
+        {
+          key: 'expenseBreakdown',
+          title: 'Cơ cấu chi phí lũy kế (tỷ đồng)',
+          columns: [col('label', 'Khoản mục'), col('value', 'Giá trị', 'decimal', 2)],
+          rows: expenseBreakdown(kq.chiPhiList).map((x) => ({ label: x.label, value: f(x.value) })),
+        },
+        {
+          key: 'coCauChiPhi',
+          title: `Chi phí theo tháng (${year}) (tỷ đồng)`,
+          columns: [
+            col('label', 'Tháng'),
+            ...COCAU_CHI_PHI_CATEGORIES.map((c) => col(c.key, c.label, 'decimal', 2)),
+            col('total', 'Tổng', 'decimal', 2),
+          ],
+          rows: coCauChiPhi(kq.dataByMonth).map((r) => ({
+            label: r.label,
+            ...Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, f(v)])),
+            total: f(r.total),
+          })),
+        },
       ],
       {
         notes: [
           'NAV gốc lấy từ cấu hình tcam_ic_report_settings',
-          'Phần tiếp: KQHĐKD, cơ cấu TS/NV, doanh thu/chi phí, ROAE/ROAA, danh mục CK, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
+          'Phần tiếp: ROAE/ROAA, cơ cấu TS/NV, doanh thu/chi phí, ROAE/ROAA, danh mục CK, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
         ],
-        warnings: [...warnings, ...d27.warnings, ...luyke.warnings, ...monthly.warnings],
+        warnings: [
+          ...(conf.keHoachLnttNam === undefined
+            ? ['Thiếu kế hoạch LNTT trong tcam_ic_report_settings (chạy migration 000015)']
+            : []),
+          ...warnings,
+          ...d27.warnings,
+          ...luyke.warnings,
+          ...monthly.warnings,
+        ],
       },
     );
   }

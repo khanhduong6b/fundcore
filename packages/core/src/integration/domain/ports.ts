@@ -45,6 +45,8 @@ export interface BravoReportParams {
   TongHopNhapXuatTon: { fromDate: IsoDate; toDate: IsoDate };
   /** usp_Kct_TransactionListing theo cặp TK nợ/có */
   TransactionListing: { fromDate: IsoDate; toDate: IsoDate; debitAccounts: string; creditAccounts: string };
+  /** = crawlBangKeChungTuTCAM (C7 KQHĐKD): usp_Kct_TransactionListing toàn bộ TK */
+  TransactionListingAll: { fromDate: IsoDate; toDate: IsoDate };
   /** usp_Vct_BangKeChungTuTD */
   BangKeChungTuTD: { fromDate: IsoDate; toDate: IsoDate };
   /** usp_Vcd_TongHopNhapXuatTonTD */

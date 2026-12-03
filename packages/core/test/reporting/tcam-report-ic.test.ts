@@ -45,10 +45,21 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
     });
     const h = new TcamReportIcReport(
       { listTcgfTaiSanRong: async () => [{ month: 11, TaiSanRongCuaQuy: 60_400_000_000 }] } as never,
-      { findOne: () => ({ lean: async () => ({ originNavTCIF: '50', originNavTCGF: '50.33' }) }) } as never,
+      {
+        findOne: () => ({
+          lean: async () => ({
+            originNavTCIF: '50',
+            originNavTCGF: '50.33',
+            keHoachLnttNam: '30',
+            keHoachLnttQuy: '2.6',
+            keHoachLnttThang: '1.17',
+          }),
+        }),
+      } as never,
       res({ d27: [{ year: '2026', month: '11', d27: '60000000000' }] }) as never,
       res({ luyke: [{ year: '2026', month: '11', percentDM: '0.12', percentVNIndex: '0.05' }] }) as never,
       res({ navccq: [], index: [] }) as never,
+      { compute: async () => ({ chiPhiList: [], doanhThu: {}, dataByMonth: [] }) } as never,
     );
     const r = await h.run({ month: '11', year: '2026' }, {} as never);
     const nav = r.tables.find((t) => t.key === 'navFunds')?.rows ?? [];
