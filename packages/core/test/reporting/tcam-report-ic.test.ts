@@ -44,7 +44,15 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
       run: async () => ({ tables: Object.entries(tables).map(([key, rows]) => ({ key, rows })), warnings: [] }),
     });
     const h = new TcamReportIcReport(
-      { listTcgfTaiSanRong: async () => [{ month: 11, TaiSanRongCuaQuy: 60_400_000_000 }] } as never,
+      {
+        listTcgfTaiSanRong: async () => [{ month: 11, TaiSanRongCuaQuy: 60_400_000_000 }],
+        listTwr: async () => [{ dateInt: 20261031 }, { dateInt: 20261130 }],
+        findLatestNavDateInt: async () => 20261130,
+        listNavReportsByDate: async () => [
+          { clientId: 'A', customerCode: 'TC01', nav: '2000000000' },
+          { clientId: 'B', customerCode: 'CN01', nav: '1000000000' },
+        ],
+      } as never,
       {
         findOne: () => ({
           lean: async () => ({
@@ -63,6 +71,20 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
       {
         compute: async () => ({ dataTaiSan: [], dataNguonVon: [], dataAssetScope: [], dataFinancialSpotlight: [] }),
       } as never,
+      {
+        compute: async (_y: number, m: number) => ({
+          dateEnd: { iso: 'x' },
+          built: {
+            rows: [],
+            summary: { totalCost: new Decimal(m * 1e9), totalMarketValue: new Decimal(m * 1.1e9) },
+          },
+        }),
+        vnindexClose: async () => new Decimal(1200),
+        computeDaily: async () => ({
+          rows: [{ itemCode: 'AAA', marketValue: new Decimal(3e9) }],
+          summary: {},
+        }),
+      } as never,
     );
     const r = await h.run({ month: '11', year: '2026' }, { clock: { today: { iso: '2026-12-03' } } } as never);
     const nav = r.tables.find((t) => t.key === 'navFunds')?.rows ?? [];
@@ -78,5 +100,15 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
     expect(r.tables.find((t) => t.key === 'info')?.rows.find((x) => x.key === 'nearestQuarterText')?.value).toBe('III');
     expect(r.tables.find((t) => t.key === 'roaeRoaa')?.rows).toHaveLength(4);
     expect(r.tables.map((t) => t.key)).toEqual(expect.arrayContaining(['quyMoTsVcsh', 'coCauTaiSan', 'coCauNguonVon']));
+    const t = (k: string) => r.tables.find((x) => x.key === k)?.rows ?? [];
+    expect(t('aum')[10]).toMatchObject({ label: 'T11/2026', tc: '2', cn: '1', total: '3' });
+    expect(t('danhMucCk')).toEqual([{ symbol: 'AAA', marketValue: '3000000000' }]);
+    expect(t('gthlGtss')).toHaveLength(11);
+    // T10 so với T9: 11/9.9 − 1; T11: 12.1/11 − 1 ; VN-Index không đổi
+    expect(t('danhMucVsVnindex').map((x) => x.label)).toEqual(['T10', 'T11']);
+    expect(t('danhMucVsVnindex')[1]).toMatchObject({ tcam: '10', vnindex: '0' });
+    expect(t('tieuDiemKqkd')).toHaveLength(23);
+    expect(t('tieuDiemBctc')).toHaveLength(20);
+    expect(r.warnings.some((w) => w.includes('aumExcludeClientIds'))).toBe(true);
   });
 });

@@ -12,6 +12,8 @@ export interface TcamIcReportSettingDoc {
   keHoachLnttNam?: string;
   keHoachLnttQuy?: string;
   keHoachLnttThang?: string;
+  /** AUM (getNavs): client_id loại khỏi NAV khách (finsupport hard-code 1 tài khoản; giá trị đặt khi vận hành) */
+  aumExcludeClientIds?: string[];
 }
 
 export const TcamIcReportSettingSchema = new Schema<TcamIcReportSettingDoc>(
@@ -22,6 +24,7 @@ export const TcamIcReportSettingSchema = new Schema<TcamIcReportSettingDoc>(
     keHoachLnttNam: { type: String },
     keHoachLnttQuy: { type: String },
     keHoachLnttThang: { type: String },
+    aumExcludeClientIds: { type: [String], default: undefined },
   },
   { collection: TCAM_IC_SETTING_COLLECTION, versionKey: false, timestamps: false },
 );

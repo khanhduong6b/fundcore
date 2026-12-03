@@ -1,4 +1,4 @@
-import { Decimal } from '@fundcore/kernel';
+import { BusinessDate, Decimal } from '@fundcore/kernel';
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
@@ -16,15 +16,32 @@ import {
 } from '../../domain/tcam/balance-sheet-1125';
 import { fundNavGrowth, tcgfTaiSanRongSeries, tcgfVsIndexMonthly } from '../../domain/tcam/report-ic';
 import {
+  aumByMonth,
+  bookVsFair,
+  doanhThuKdCompare,
+  navsMaxMonth,
+  portfolioDonut,
+  tcamVsVnindex,
+  twrMonths,
+} from '../../domain/tcam/report-ic-charts';
+import {
   COCAU_CHI_PHI_CATEGORIES,
   coCauChiPhi,
   expenseBreakdown,
   kqhdkdTable,
   revenueBreakdown,
 } from '../../domain/tcam/report-ic-kqhdkd';
+import {
+  financialSpotlight,
+  incomeMonthsForYear,
+  kqkdSpotlight,
+  type SpotlightMetrics,
+  spotlightMetrics,
+} from '../../domain/tcam/report-ic-spotlight';
 import { TCAM_IC_SETTING_MODEL, type TcamIcReportSettingDoc } from '../../infra/schemas/tcam-ic-report-setting.schema';
 import type { ReportContext, ReportHandler } from '../report-handler';
 import { col, parseIntParam, result } from '../report-kit';
+import { TcamPortfolioByMonthReport } from '../shared/portfolio-by-month.report';
 import { TcgfMonthlyReport } from '../tcgf/monthly.report';
 import { TcifD27SeriesReport } from '../tcif/asset.reports';
 import { TcifPerformanceLuyKeReport } from '../tcif/performance.report';
@@ -84,6 +101,7 @@ export class TcamReportIcReport implements ReportHandler {
     private readonly tcgfMonthly: TcgfMonthlyReport,
     private readonly kqhdkd: TcamKqhdkdReport,
     private readonly balance1125: TcamKqhdkdBalanceReport,
+    private readonly portfolio: TcamPortfolioByMonthReport,
   ) {}
 
   async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
@@ -109,6 +127,7 @@ export class TcamReportIcReport implements ReportHandler {
       this.balance1125.compute([year, year - 1, year - 2], ctx.clock.today.iso),
       this.balance1125.compute([year, year - 1, year - 2], ctx.clock.today.iso, month),
     ]);
+    const p5 = await this.part5(year, month, ctx, kq, conf.aumExcludeClientIds ?? []);
     const roa = roaeRoaa(year, month, kq.dataByMonth, kqPrev.dataByMonth, bs.dataAssetScope);
     const keHoach = {
       lnttNam: dec(conf.keHoachLnttNam),
@@ -329,11 +348,13 @@ export class TcamReportIcReport implements ReportHandler {
             total: f(r.total),
           })),
         },
+        ...p5.tables,
       ],
       {
         notes: [
           'NAV gốc lấy từ cấu hình tcam_ic_report_settings',
-          'Phần tiếp: doanh thu KD, danh mục CK, hiệu quả danh mục vs VN-Index, cơ cấu doanh thu, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
+          'Phần 5: doanh thu KD so cùng kỳ, danh mục CK (donut theo ngày cuối tháng), GTHL/GTSS, danh mục vs VN-Index, cơ cấu doanh thu tháng, AUM, tiêu điểm KQKD và BCTC',
+          'Word/PDF (template) & email: ngoài phạm vi',
         ],
         warnings: [
           ...(conf.keHoachLnttNam === undefined
@@ -343,8 +364,200 @@ export class TcamReportIcReport implements ReportHandler {
           ...d27.warnings,
           ...luyke.warnings,
           ...monthly.warnings,
+          ...p5.warnings,
         ],
       },
     );
+  }
+
+  /** Phần 5 (renderChartDoanhThuKD … renderChartTieuDiemBCTaiChinh) */
+  private async part5(
+    year: number,
+    month: number,
+    ctx: ReportContext,
+    ytdCur: Awaited<ReturnType<TcamKqhdkdReport['compute']>>,
+    aumExclude: readonly string[],
+  ) {
+    const f = (x: { toFixed(): string } | null) => (x === null ? null : x.toFixed());
+    const today = ctx.clock.today;
+    const warnings: string[] = [];
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const lastDate = BusinessDate.parse(`${year}-${pad(month)}-${pad(lastDay)}`);
+    const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    const years3: [number, number, number] = [year - 2, year - 1, year];
+
+    const [kqMonth, kqMonthPrev, kqYtdPrev, daily, twr, decPrev, bs4, ...incomes] = await Promise.all([
+      this.kqhdkd.compute(year, [month]),
+      this.kqhdkd.compute(year - 1, [month]),
+      this.kqhdkd.compute(year - 1, upTo(month)),
+      this.portfolio.computeDaily(lastDate),
+      this.fs.listTwr('TCAM', year * 10000 + 101, lastDate.toDateInt()),
+      this.portfolio.compute(year - 1, 12, today),
+      this.balance1125.compute([year - 3, ...years3], today.iso, month),
+      ...years3.map((y) => this.kqhdkd.compute(y, incomeMonthsForYear(y, today.iso))),
+    ]);
+    const byMonth = await Promise.all(
+      upTo(month).map(async (m) => {
+        const r = await this.portfolio.compute(year, m, today);
+        return { month: m, summary: r.built.summary, vnindex: await this.portfolio.vnindexClose(r.dateEnd) };
+      }),
+    );
+    const decVn = await this.portfolio.vnindexClose(decPrev.dateEnd);
+
+    // AUM (getNavs): NAV báo cáo ngày gần nhất ≤ cuối mỗi tháng, bỏ client_id cấu hình
+    const aumMonths = upTo(Math.min(month, navsMaxMonth(year, today.iso)));
+    const navs = await Promise.all(
+      aumMonths.map(async (m) => {
+        const end = year * 10000 + m * 100 + new Date(Date.UTC(year, m, 0)).getUTCDate();
+        const d = await this.fs.findLatestNavDateInt('navReport', 0, end, aumExclude);
+        const data = d ? (await this.fs.listNavReportsByDate(d)).filter((x) => !aumExclude.includes(x.clientId)) : [];
+        return { month: m, data };
+      }),
+    );
+    if (!aumExclude.length)
+      warnings.push('AUM: chưa cấu hình aumExcludeClientIds (finsupport loại 1 tài khoản khỏi AUM) – đang tính tất cả');
+
+    const months = twrMonths(
+      twr.map((t) => t.dateInt),
+      year,
+    );
+    const vnMap = new Map(
+      byMonth.map((r) => [r.month, { fair: r.summary.totalMarketValue, vnindex: r.vnindex ?? new Decimal(0) }]),
+    );
+    const vsIndex = tcamVsVnindex(months, vnMap, {
+      fair: decPrev.built.summary.totalMarketValue,
+      vnindex: decVn ?? new Decimal(0),
+    });
+    const donut = portfolioDonut(daily.rows);
+    const income = new Map<number, SpotlightMetrics>(years3.map((y, i) => [y, spotlightMetrics(incomes[i])]));
+    const bsRows = bs4.dataFinancialSpotlight.length
+      ? bs4.dataFinancialSpotlight
+      : [...bs4.dataTaiSan, ...bs4.dataNguonVon, ...bs4.dataAssetScope];
+    const kqkd = kqkdSpotlight(
+      spotlightMetrics(kqMonth),
+      spotlightMetrics(kqMonthPrev),
+      spotlightMetrics(ytdCur),
+      spotlightMetrics(kqYtdPrev),
+    );
+    const fin = financialSpotlight(years3, bsRows, income);
+
+    const tables = [
+      {
+        key: 'doanhThuKd',
+        title: `Doanh thu mảng kinh doanh so với cùng kỳ – tháng ${month} (tỷ đồng)`,
+        columns: [
+          col('label', 'Mảng'),
+          col('cur', `Tháng ${month}/${year}`, 'decimal', 2),
+          col('prev', `Tháng ${month}/${year - 1}`, 'decimal', 2),
+        ],
+        rows: doanhThuKdCompare(kqMonth.doanhThu, kqMonthPrev.doanhThu).map((r) => ({
+          label: r.label,
+          cur: f(r.cur),
+          prev: f(r.prev),
+        })),
+      },
+      {
+        key: 'danhMucCk',
+        title: `Danh mục đầu tư chứng khoán ngày ${lastDate.iso} (tổng ${donut.totalBillion.toFixed(0)} tỷ)`,
+        columns: [col('symbol', 'Mã'), col('marketValue', 'Giá trị thị trường', 'decimal', 0)],
+        rows: donut.slices.map((x) => ({ symbol: x.symbol, marketValue: f(x.marketValue) })),
+      },
+      {
+        key: 'gthlGtss',
+        title: `GTHL so với GTSS của danh mục (${year}) (tỷ đồng)`,
+        columns: [
+          col('label', 'Tháng'),
+          col('bookValue', 'GTSS', 'decimal', 2),
+          col('fairValue', 'GTHL', 'decimal', 2),
+        ],
+        rows: bookVsFair(byMonth).map((r) => ({
+          label: r.label,
+          bookValue: f(r.bookValue),
+          fairValue: f(r.fairValue),
+        })),
+      },
+      {
+        key: 'danhMucVsVnindex',
+        title: 'Hiệu quả danh mục đầu tư so với VN-Index (% so với tháng trước)',
+        columns: [
+          col('label', 'Tháng'),
+          col('tcam', 'TCAM (%)', 'decimal', 2),
+          col('vnindex', 'VN-Index (%)', 'decimal', 2),
+        ],
+        rows: vsIndex.map((r) => ({ label: r.label, tcam: f(r.tcam), vnindex: f(r.vnindex) })),
+      },
+      {
+        key: 'coCauDoanhThu',
+        title: `Cơ cấu doanh thu (${pad(month)}/${year}) (tỷ đồng)`,
+        columns: [col('label', 'Nguồn'), col('value', 'Giá trị', 'decimal', 2)],
+        rows: revenueBreakdown(kqMonth.doanhThu).map((x) => ({ label: x.label, value: f(x.value) })),
+      },
+      {
+        key: 'aum',
+        title: `Cơ cấu tổng tài sản của khách hàng quản lý (${year}) (tỷ đồng)`,
+        columns: [
+          col('label', 'Tháng'),
+          col('tc', 'Tổ chức', 'decimal', 2),
+          col('cn', 'Cá nhân', 'decimal', 2),
+          col('total', 'Tổng', 'decimal', 2),
+        ],
+        rows: aumByMonth(navs, month, year).map((r) => ({
+          label: r.label,
+          tc: f(r.tc),
+          cn: f(r.cn),
+          total: f(r.total),
+        })),
+      },
+      {
+        key: 'tieuDiemKqkd',
+        title: 'Tiêu điểm báo cáo KQKD (tỷ đồng)',
+        columns: [
+          col('label', 'Chỉ tiêu'),
+          col('monthCurrent', `T${pad(month)}.${year}`, 'decimal', 3),
+          col('monthPrev', `T${pad(month)}.${year - 1}`, 'decimal', 3),
+          col('monthChange', `So T${pad(month)}.${year - 1} (%)`, 'decimal', 1),
+          col('yearCurrent', `Năm ${year}`, 'decimal', 3),
+          col('yearPrev', `Năm ${year - 1}`, 'decimal', 3),
+          col('yearChange', 'Thay đổi (%)', 'decimal', 1),
+          col('rowType', 'Kiểu dòng'),
+        ],
+        rows: kqkd.map((r) => ({
+          label: r.label,
+          monthCurrent: f(r.monthCurrent),
+          monthPrev: f(r.monthPrev),
+          monthChange: f(r.monthChange),
+          yearCurrent: f(r.yearCurrent),
+          yearPrev: f(r.yearPrev),
+          yearChange: f(r.yearChange),
+          rowType: r.rowType,
+        })),
+      },
+      {
+        key: 'tieuDiemBctc',
+        title: 'Tiêu điểm báo cáo tài chính (khoản mục: tỷ đồng; chỉ số: %; GTSS/CP: đồng)',
+        columns: [
+          col('index', 'STT'),
+          col('label', 'Chỉ tiêu'),
+          col('previousYear2', `FY ${years3[0]}`, 'decimal', 2),
+          col('previousYear1', `FY ${years3[1]}`, 'decimal', 2),
+          col('currentYear', `Năm ${years3[2]}`, 'decimal', 2),
+          col('change', `So FY ${years3[1]} (%)`, 'decimal', 1),
+          col('unit', 'Đơn vị'),
+          col('rowType', 'Kiểu dòng'),
+        ],
+        rows: fin.map((r) => ({
+          index: r.index,
+          label: r.label,
+          previousYear2: f(r.previousYear2),
+          previousYear1: f(r.previousYear1),
+          currentYear: f(r.currentYear),
+          change: f(r.change),
+          unit: r.unit,
+          rowType: r.rowType,
+        })),
+      },
+    ];
+    return { tables, warnings };
   }
 }
