@@ -1,0 +1,65 @@
+extends layout
+
+block content
+  h1 Tổng quan
+  section.cards
+    .card
+      .label Ngày nghiệp vụ
+      .value= today
+      .hint
+        if isBusinessDay === true
+          | Ngày làm việc
+        else if isBusinessDay === false
+          | Ngày nghỉ
+        else
+          | Chưa có lịch - chạy job sync-business-days
+    .card
+      .label Ngày làm việc trước
+      .value= previousBusinessDay || '—'
+    .card
+      .label Số sổ/quỹ
+      .value= funds.length
+
+  h2 Sổ / Quỹ
+  if funds.length
+    table
+      thead
+        tr
+          th Mã
+          th Tên
+          th Loại
+          th Nguồn cũ
+          th Trạng thái
+      tbody
+        each f in funds
+          tr
+            td: strong= f.code
+            td= f.name
+            td= f.kind
+            td= f.legacySource
+            td= f.active ? 'Hoạt động' : 'Ngừng'
+  else
+    p.muted Chưa có dữ liệu - chạy #[code pnpm migrate:up] để seed 3 sổ.
+
+  h2 Job gần đây
+  if runs.length
+    table
+      thead
+        tr
+          th Job
+          th Entity
+          th Ngày NV
+          th Trạng thái
+          th Lần
+          th Bắt đầu
+      tbody
+        each r in runs
+          tr
+            td= r.job
+            td= r.entity
+            td= r.businessDate
+            td(class="status-" + r.status)= r.status
+            td= r.attempt
+            td= r.startedAt ? new Date(r.startedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : ''
+  else
+    p.muted Chưa có job nào chạy.

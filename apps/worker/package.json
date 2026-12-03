@@ -1,0 +1,20 @@
+{
+  "name": "@fundcore/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Process riêng chạy job EOD (Agenda, queue lưu trong Mongo)",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@fundcore/core": "workspace:*",
+    "@fundcore/kernel": "workspace:*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "agenda": "^5.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

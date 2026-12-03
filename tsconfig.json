@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "baseUrl": ".",
+    "paths": {
+      "@fundcore/kernel": ["packages/kernel/src/index.ts"],
+      "@fundcore/contracts": ["packages/contracts/src/index.ts"],
+      "@fundcore/core": ["packages/core/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "tests", "vitest*.ts"]
+}

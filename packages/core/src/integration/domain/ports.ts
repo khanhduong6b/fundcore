@@ -1,0 +1,50 @@
+import type { BusinessDayDto, ClosePriceDto, FundCode, IsoDate } from '@fundcore/contracts';
+
+/**
+ * Cổng đọc (READ-ONLY) tới hệ thống cũ. Không cổng nào có phương thức ghi:
+ * core mới không bao giờ ghi ngược vào Flex/Bravo/Misa.
+ * Dữ liệu trả về là bản ghi thô có nguồn gốc rõ ràng (raw + sourceRef) để đối soát.
+ */
+export interface SourceRecord<T> {
+  readonly system: 'FLEX' | 'BRAVO' | 'MISA';
+  readonly sourceRef: string;
+  readonly fetchedAt: string;
+  readonly data: T;
+}
+
+/** Flex (core chứng khoán TCSC): lịch làm việc, giá, số dư CK, biến động tiền (RCF1008), sổ lệnh (ROD0040). */
+export interface FlexReadPort {
+  readonly system: 'FLEX';
+  getBusinessDays(from: IsoDate, to: IsoDate): Promise<BusinessDayDto[]>;
+  getClosePrices(date: IsoDate, symbols?: readonly string[]): Promise<ClosePriceDto[]>;
+  getStockPortfolio(date: IsoDate, custodyCodes?: readonly string[]): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getCashMovements(date: IsoDate, custodyCodes?: readonly string[]): Promise<SourceRecord<Record<string, unknown>>[]>;
+}
+
+/** Bravo (kế toán TCAM, sổ CCQ TCGF): cashflow, B30BizDoc, xuất nhập tồn, NAV CCQ. */
+export interface BravoReadPort {
+  readonly system: 'BRAVO';
+  getCashFlows(fund: FundCode, from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getContracts(fund: FundCode): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getInventorySummary(fund: FundCode, from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getFundCertificateTrades(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+}
+
+/** Misa (kế toán TCIF): sổ nhật ký chung, cân đối tài khoản, tổng hợp kho. */
+export interface MisaReadPort {
+  readonly system: 'MISA';
+  getGeneralJournal(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getTrialBalance(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+  getInventorySummary(from: IsoDate, to: IsoDate): Promise<SourceRecord<Record<string, unknown>>[]>;
+}
+
+export const FLEX_READ_PORT = Symbol('FLEX_READ_PORT');
+export const BRAVO_READ_PORT = Symbol('BRAVO_READ_PORT');
+export const MISA_READ_PORT = Symbol('MISA_READ_PORT');
+
+export class AdapterNotImplementedError extends Error {
+  constructor(system: string, method: string) {
+    super(`${system}.${method}: adapter chưa được triển khai (phase 0 chỉ có stub read-only)`);
+    this.name = 'AdapterNotImplementedError';
+  }
+}

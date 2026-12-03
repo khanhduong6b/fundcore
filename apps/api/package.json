@@ -1,0 +1,27 @@
+{
+  "name": "@fundcore/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HTTP API + giao diện Pug (server-rendered)",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@fundcore/contracts": "workspace:*",
+    "@fundcore/core": "workspace:*",
+    "@fundcore/kernel": "workspace:*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/mongoose": "^11.0.4",
+    "@nestjs/platform-express": "^11.1.0",
+    "mongoose": "^8.24.0",
+    "pug": "^3.0.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0"
+  }
+}

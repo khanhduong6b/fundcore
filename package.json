@@ -1,0 +1,43 @@
+{
+  "name": "fundcore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Core quản lý quỹ (TCAM-QLDM, TCIF, TCGF) - modular monolith NestJS + MongoDB",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -b tsconfig.build.json",
+    "clean": "tsc -b tsconfig.build.json --clean",
+    "lint": "biome check . && node scripts/check-no-number-money.mjs",
+    "format": "biome check --write .",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "test": "vitest run",
+    "test:int": "vitest run --config vitest.int.config.ts",
+    "test:all": "pnpm test && pnpm test:int",
+    "migrate:up": "migrate-mongo up -f db/migrate-mongo-config.js",
+    "migrate:down": "migrate-mongo down -f db/migrate-mongo-config.js",
+    "migrate:status": "migrate-mongo status -f db/migrate-mongo-config.js",
+    "dev:api": "pnpm build && node --env-file-if-exists=.env apps/api/dist/main.js",
+    "dev:worker": "pnpm build && node --env-file-if-exists=.env apps/worker/dist/main.js",
+    "start:api": "node apps/api/dist/main.js",
+    "start:worker": "node apps/worker/dist/main.js",
+    "job": "node --env-file-if-exists=.env apps/worker/dist/main.js run",
+    "verify": "pnpm lint && pnpm build && pnpm boundaries && pnpm test:all"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@nestjs/testing": "^11.1.0",
+    "@swc/core": "^1.16.0",
+    "@types/node": "^24.19.0",
+    "dependency-cruiser": "^17.4.0",
+    "mongodb-memory-server": "^10.4.0",
+    "typescript": "~5.9.3",
+    "unplugin-swc": "^1.6.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "migrate-mongo": "^12.1.3"
+  }
+}

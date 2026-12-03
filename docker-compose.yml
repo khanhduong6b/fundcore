@@ -1,0 +1,56 @@
+# Chạy local: docker compose up -d --build
+# Mongo replica set 1 node (bắt buộc cho multi-document transaction của sổ cái).
+# Từ máy host kết nối: mongodb://localhost:27017/fundcore?replicaSet=rs0&directConnection=true
+name: fundcore
+
+x-app-env: &app-env # compose dùng cho máy dev/UAT nội bộ. Production: NODE_ENV=production + AUTH_MODE=oidc (dev bị chặn).
+  NODE_ENV: ${NODE_ENV:-development}
+  MONGODB_URI: mongodb://mongo:27017/fundcore?replicaSet=rs0
+  BUSINESS_TZ: Asia/Ho_Chi_Minh
+  AUTH_MODE: ${AUTH_MODE:-dev}
+  FLEX_MODE: stub
+
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["${MONGO_PORT:-27017}:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      # tự khởi tạo replica set lần đầu
+      test: >
+        mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  migrate:
+    build: .
+    command: ["node", "node_modules/migrate-mongo/bin/migrate-mongo.js", "up", "-f", "db/migrate-mongo-config.js"]
+    environment: *app-env
+    depends_on:
+      mongo: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: .
+    command: ["node", "apps/api/dist/main.js"]
+    environment:
+      <<: *app-env
+      PORT: 3100
+    ports: ["${API_PORT:-3100}:3100"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["node", "apps/worker/dist/main.js"]
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

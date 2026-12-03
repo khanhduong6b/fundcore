@@ -1,0 +1,14 @@
+{
+  "name": "@fundcore/kernel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared kernel: Money, Quantity, BusinessDate, rounding rules, ledger invariants (thuần TS, không phụ thuộc framework)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0"
+  }
+}

@@ -1,0 +1,15 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# pnpm 11+: chỉ cho phép script cài đặt của các gói đã duyệt
+allowBuilds:
+  "@swc/core": true
+  "@biomejs/biome": true
+  esbuild: true
+  mongodb-memory-server: true
+# pnpm 10 (tương thích ngược, pnpm 11 bỏ qua)
+onlyBuiltDependencies:
+  - "@swc/core"
+  - "@biomejs/biome"
+  - esbuild
+  - mongodb-memory-server

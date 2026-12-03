@@ -1,0 +1,20 @@
+doctype html
+html(lang="vi")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title #{title ? title + ' · ' : ''}#{appName}
+    link(rel="stylesheet" href="/static/app.css")
+  body
+    header.topbar
+      a.brand(href="/") fundcore
+      nav
+        a(href="/") Tổng quan
+        a(href="/api/v1/reference/funds") Quỹ (API)
+        a(href="/api/v1/jobs/runs") Job (API)
+        a(href="/health") Health
+      if user
+        span.user= user.email
+    main.container
+      block content
+    footer.footer Core quản lý quỹ · TCAM-QLDM · TCIF · TCGF
