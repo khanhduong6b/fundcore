@@ -10,7 +10,7 @@ export class DataCheckController {
     return { ok: true, data: await this.checks.list(kind?.trim() || undefined) };
   }
 
-  /** Đăng ký metadata upload – lưu fundcore, không ghi finsupport. */
+  /** Đăng ký metadata (+ optional file bytes base64) – lưu fundcore, không ghi finsupport. */
   @Roles('admin', 'ops')
   @Post('uploads')
   async register(
@@ -21,6 +21,7 @@ export class DataCheckController {
       originalName?: string;
       storedPath?: string;
       runDateInt?: number;
+      fileBytesBase64?: string;
     },
     @CurrentUser() user: AuthUser,
   ) {
@@ -34,6 +35,7 @@ export class DataCheckController {
         storedPath: body.storedPath,
         runDateInt: body.runDateInt,
         email: user.email,
+        fileBytesBase64: body.fileBytesBase64,
       }),
     };
   }
@@ -42,6 +44,21 @@ export class DataCheckController {
   @Post('uploads/:id/confirm')
   async confirm(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     const rec = await this.checks.confirm(id, user.email);
+    if (!rec) throw new BadRequestException('Không tìm thấy bản ghi');
+    return { ok: true, data: rec };
+  }
+
+  @Get('uploads/:id/bytes')
+  async bytes(@Param('id') id: string) {
+    const file = await this.checks.getFileBytes(id);
+    if (!file) throw new BadRequestException('Không có file bytes');
+    return { ok: true, data: { sha256: file.sha256, byteLength: file.byteLength, base64: file.base64 } };
+  }
+
+  @Roles('admin', 'ops')
+  @Post('uploads/:id/reconcile')
+  async reconcile(@Param('id') id: string, @Body() body: { expectedSha256?: string; notes?: string }) {
+    const rec = await this.checks.reconcile(id, body);
     if (!rec) throw new BadRequestException('Không tìm thấy bản ghi');
     return { ok: true, data: rec };
   }

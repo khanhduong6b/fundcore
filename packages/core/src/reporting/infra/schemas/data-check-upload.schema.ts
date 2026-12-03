@@ -15,6 +15,15 @@ export interface DataCheckUploadDoc {
   createdAt: Date;
   createdByEmail: string;
   meta?: Record<string, unknown>;
+  /** raw file bytes (base64) – fundcore only */
+  fileBytesBase64?: string;
+  sha256?: string;
+  byteLength?: number;
+  reconcile?: {
+    status: 'pending' | 'matched' | 'mismatch' | 'skipped';
+    notes?: string;
+    checkedAt?: Date;
+  };
 }
 
 export const DataCheckUploadSchema = new Schema<DataCheckUploadDoc>(
@@ -30,6 +39,14 @@ export const DataCheckUploadSchema = new Schema<DataCheckUploadDoc>(
     createdAt: { type: Date, required: true },
     createdByEmail: { type: String, required: true },
     meta: { type: Schema.Types.Mixed },
+    fileBytesBase64: { type: String },
+    sha256: { type: String },
+    byteLength: { type: Number }, // allow-number: byte length
+    reconcile: {
+      status: { type: String, enum: ['pending', 'matched', 'mismatch', 'skipped'] },
+      notes: { type: String },
+      checkedAt: { type: Date },
+    },
   },
   { collection: DATA_CHECK_UPLOAD_COLLECTION, versionKey: false, timestamps: false },
 );

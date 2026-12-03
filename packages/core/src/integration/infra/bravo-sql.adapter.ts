@@ -33,10 +33,16 @@ export const BRAVO_REPORT_SQL: { readonly [N in BravoReportName]: string } = {
     "exec usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_CustomerId = @customerId, @_AccountLevel = 9, @_BranchCode = 'A02'",
   BaoCaoChiTietHopDongDauTu:
     "exec [dbo].[usp_Kqt_BaoCaoChiTietHopDongDauTu] @_DocDate2 = @toDate, @_BranchCode = 'A02'",
+  CanDoiTaiKhoanTCAM: 'exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=5',
   CanDoiTaiKhoanTCGF:
     "exec usp_Kcd_BangCanDoiTaiKhoan @_DocDate1=@fromDate, @_DocDate2=@toDate, @_AccountLevel=5, @_BranchCode='E01'",
   TongHopNhapXuatTonTCGF:
     "exec usp_Vcd_TongHopNhapXuatTon @_DocDate1 = @fromDate, @_DocDate2 = @toDate, @_branchCode = 'E01'",
+  InvestorCcqTrans: `select *, CAST(CONVERT(char(8), TransDate, 112) AS INT) dateInt,
+      CAST(CONVERT(char(8), CreatedAt, 112) AS INT) bravoCreatedAtDateInt
+      from B30FundCertificatesTrading bfct
+      where CreatedAt >= @fromDateTime and CreatedAt < @toDateTimeExclusive
+      order by Transdate asc`,
 };
 const GROUP_FILTERED: ReadonlySet<BravoReportName> = new Set([
   'TongHopNhapXuatTon',
@@ -55,6 +61,7 @@ export class MssqlRunner implements SqlQueryRunner {
     const req = this.pool.request();
     for (const [k, v] of Object.entries(params)) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(v)) req.input(k, sql.Date, new Date(`${v}T00:00:00Z`));
+      else if (/^\d{4}-\d{2}-\d{2}T/.test(v) || /^\d{4}-\d{2}-\d{2} /.test(v)) req.input(k, sql.DateTime, new Date(v));
       else if (v === '') req.input(k, null);
       else req.input(k, v);
     }

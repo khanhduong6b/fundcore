@@ -9,7 +9,13 @@ describe('Bravo runner chỉ đọc', () => {
     await expect(runner.query('delete from vB30VSD', {})).rejects.toThrow(/chỉ cho phép/);
     await expect(runner.query(`${BRAVO_REPORT_SQL.BangKeChungTuTD}; drop table x`, {})).rejects.toThrow(/chỉ cho phép/);
   });
-  it('danh sách cho phép chỉ gồm exec usp_* báo cáo', () => {
-    for (const q of Object.values(BRAVO_REPORT_SQL)) expect(q).toMatch(/^exec (\[dbo\]\.)?\[?usp_[A-Za-z_]+\]? /);
+  it('danh sách cho phép gồm exec usp_* hoặc SELECT cố định', () => {
+    for (const [name, q] of Object.entries(BRAVO_REPORT_SQL)) {
+      if (name === 'InvestorCcqTrans') {
+        expect(q.trim().toLowerCase().startsWith('select')).toBe(true);
+        continue;
+      }
+      expect(q).toMatch(/^exec (\[dbo\]\.)?\[?usp_[A-Za-z_]+\]? /);
+    }
   });
 });

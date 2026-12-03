@@ -5,6 +5,7 @@ export { type PeriodCloseRecord, PeriodCloseService } from './application/period
 export type { ExportedFile, ReportContext, ReportHandler } from './application/report-handler';
 export { ReportingFacade, type RunOptions } from './application/reporting.facade';
 export { type FeeRun, type QldmFeeRun, TcamFeeService } from './application/tcam-fee.service';
+export { type TcgfNavManualRecord, TcgfNavManualService } from './application/tcgf-nav-manual.service';
 export { ALL_CUSTOMERS, type CustomerScope, scopeOf } from './domain/customer-scope';
 export { formatCell, formatDecimalVi, isNumericColumn } from './domain/format';
 export { countDaysV2, type LegacyClock, legacyLocalDateInt, legacyUtcDateInt, localDate } from './domain/legacy-date';

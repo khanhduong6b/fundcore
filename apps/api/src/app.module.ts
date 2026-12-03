@@ -8,6 +8,7 @@ import { JobsController } from './controllers/jobs.controller';
 import { PeriodCloseController } from './controllers/period-close.controller';
 import { ReferenceController } from './controllers/reference.controller';
 import { ReportsApiController, ReportsPageController } from './controllers/reports.controller';
+import { TcgfNavManualController } from './controllers/tcgf-nav-manual.controller';
 
 @Module({
   imports: [FundcoreCoreModule.forRoot()],
@@ -18,6 +19,7 @@ import { ReportsApiController, ReportsPageController } from './controllers/repor
     JobsController,
     PeriodCloseController,
     DataCheckController,
+    TcgfNavManualController,
     ReportsApiController,
     ReportsPageController,
   ],

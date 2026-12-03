@@ -57,10 +57,14 @@ export interface BravoReportParams {
   CanDoiTaiKhoanNgoaiBang: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kqt_BaoCaoChiTietHopDongDauTu (PL7) */
   BaoCaoChiTietHopDongDauTu: { toDate: IsoDate };
+  /** TCAM – cân đối TK (AccountLevel 5) */
+  CanDoiTaiKhoanTCAM: { fromDate: IsoDate; toDate: IsoDate };
   /** TCGF BranchCode E01 – cân đối TK */
   CanDoiTaiKhoanTCGF: { fromDate: IsoDate; toDate: IsoDate };
   /** TCGF BranchCode E01 – xuất nhập tồn */
   TongHopNhapXuatTonTCGF: { fromDate: IsoDate; toDate: IsoDate };
+  /** SELECT B30FundCertificatesTrading (TCGF NĐT CCQ) – CreatedAt window ISO datetime */
+  InvestorCcqTrans: { fromDateTime: string; toDateTimeExclusive: string };
 }
 
 export type BravoReportName = keyof BravoReportParams;

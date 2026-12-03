@@ -6,9 +6,24 @@ import { DataCheckService } from './application/data-check.service';
 import { PeriodCloseService } from './application/period-close.service';
 import { REPORT_HANDLERS, type ReportHandler } from './application/report-handler';
 import { ReportingFacade } from './application/reporting.facade';
+import {
+  TcamPortfolioByMonthReport,
+  TcgfPortfolioByMonthReport,
+  TcifPortfolioByMonthReport,
+} from './application/shared/portfolio-by-month.report';
 import { TcamAllocationReport } from './application/tcam/allocation.report';
 import { TcamBangKeTncnReport } from './application/tcam/bangke-tncn.report';
 import { TcamBuySellReport } from './application/tcam/buy-sell.report';
+import {
+  TcamBchdReport,
+  TcamEkycEsignReport,
+  TcamKqhdkdBalanceReport,
+  TcamKsnbReport,
+  TcamNavReportCfoReport,
+  TcamOpexReport,
+  TcamQtrrReport,
+  TcamReportIcReport,
+} from './application/tcam/cfo.reports';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDataCheckUploadsReport } from './application/tcam/data-check.report';
 import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';
@@ -19,6 +34,7 @@ import { TcamMngtFeeCustomersReport } from './application/tcam/mngt-fee-customer
 import { TcamCustomerOverviewReport, TcamNavByMonthReport } from './application/tcam/overview.reports';
 import { TcamPcrtReport } from './application/tcam/pcrt.report';
 import { TcamPeriodCloseStatusReport } from './application/tcam/period-close.report';
+import { TcamPl5Report } from './application/tcam/pl5.report';
 import { TcamPl7Report } from './application/tcam/pl7.report';
 import {
   TcamCashflowReport,
@@ -32,13 +48,34 @@ import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report'
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamXntReport } from './application/tcam/xnt.report';
 import { TcamFeeService } from './application/tcam-fee.service';
-import { TcgfNavDailyReport, TcgfXntCcqReport, TcgfXntReport } from './application/tcgf/xnt.report';
+import {
+  TcgfCommissionReport,
+  TcgfKqhdkdReport,
+  TcgfLimitedIndicatorsReport,
+  TcgfMonthlyReport,
+  TcgfNavCcqReport,
+  TcgfTradingResultReport,
+  TcgfWeeklyReport,
+} from './application/tcgf/extra.reports';
+import { TcgfInvestorCcqReport, TcgfProTradeReport } from './application/tcgf/investor-ccq.report';
+import { TcgfNavDailyReport } from './application/tcgf/nav-daily.report';
+import { TcgfXntCcqReport, TcgfXntReport } from './application/tcgf/xnt.report';
+import { TcgfNavManualService } from './application/tcgf-nav-manual.service';
+import {
+  TcifAssetStructureReport,
+  TcifInvestmentActivitiesReport,
+  TcifKqhdkdReport,
+  TcifPerformanceReport,
+  TcifReportIcReport,
+  TcifSpotlightReport,
+} from './application/tcif/extra.reports';
 import { TcifNavDailyReport } from './application/tcif/nav-daily.report';
 import { TcifProTradeService } from './application/tcif/pro-trade.service';
 import { TcifProTradeReport, TcifXntReport } from './application/tcif/xnt.report';
 import { WorkingDays } from './application/working-days';
 import { DATA_CHECK_UPLOAD_MODEL, DataCheckUploadSchema } from './infra/schemas/data-check-upload.schema';
 import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
+import { TCGF_NAV_MANUAL_MODEL, TcgfNavManualSchema } from './infra/schemas/tcgf-nav-manual.schema';
 
 /** Danh sách handler báo cáo; thêm báo cáo mới = thêm class vào đây */
 export const REPORT_HANDLER_CLASSES = [
@@ -61,20 +98,47 @@ export const REPORT_HANDLER_CLASSES = [
   TcamPeriodCloseStatusReport,
   TcamDinhKyReport,
   TcamPl7Report,
+  TcamPl5Report,
   TcifNavDailyReport,
   TcifXntReport,
   TcifProTradeReport,
+  TcifPortfolioByMonthReport,
+  TcifKqhdkdReport,
+  TcifInvestmentActivitiesReport,
+  TcifAssetStructureReport,
+  TcifPerformanceReport,
+  TcifSpotlightReport,
+  TcifReportIcReport,
   TcamDataCheckUploadsReport,
   TcgfNavDailyReport,
   TcgfXntCcqReport,
   TcgfXntReport,
+  TcgfInvestorCcqReport,
+  TcgfProTradeReport,
+  TcgfPortfolioByMonthReport,
+  TcgfMonthlyReport,
+  TcgfWeeklyReport,
+  TcgfKqhdkdReport,
+  TcgfNavCcqReport,
+  TcgfTradingResultReport,
+  TcgfCommissionReport,
+  TcgfLimitedIndicatorsReport,
   TcamXntReport,
   TcamBuySellReport,
+  TcamPortfolioByMonthReport,
   TcamMngtFeeCustomersReport,
   TcamAllocationReport,
   TcamBangKeTncnReport,
   TcamCustomerOverviewReport,
   TcamNavByMonthReport,
+  TcamEkycEsignReport,
+  TcamOpexReport,
+  TcamNavReportCfoReport,
+  TcamReportIcReport,
+  TcamQtrrReport,
+  TcamBchdReport,
+  TcamKqhdkdBalanceReport,
+  TcamKsnbReport,
 ];
 
 @Module({
@@ -82,6 +146,7 @@ export const REPORT_HANDLER_CLASSES = [
     MongooseModule.forFeature([
       { name: PERIOD_CLOSE_MODEL, schema: PeriodCloseSchema },
       { name: DATA_CHECK_UPLOAD_MODEL, schema: DataCheckUploadSchema },
+      { name: TCGF_NAV_MANUAL_MODEL, schema: TcgfNavManualSchema },
     ]),
     IntegrationModule,
     ReferenceModule,
@@ -92,6 +157,7 @@ export const REPORT_HANDLER_CLASSES = [
     PeriodCloseService,
     TcifProTradeService,
     DataCheckService,
+    TcgfNavManualService,
     ...REPORT_HANDLER_CLASSES,
     {
       provide: REPORT_HANDLERS,
@@ -100,6 +166,6 @@ export const REPORT_HANDLER_CLASSES = [
     },
     ReportingFacade,
   ],
-  exports: [PeriodCloseService, DataCheckService, ReportingFacade, TcamFeeService],
+  exports: [PeriodCloseService, DataCheckService, TcgfNavManualService, ReportingFacade, TcamFeeService],
 })
 export class ReportingModule {}

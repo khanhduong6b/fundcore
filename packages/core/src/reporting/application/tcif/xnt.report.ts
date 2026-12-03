@@ -57,7 +57,7 @@ export class TcifXntReport implements ReportHandler {
           }),
         },
       ],
-      { notes: ['sendPortfolioEmail / portfolioByMonth: chưa port hoặc ngoài phạm vi'] },
+      { notes: ['sendPortfolioEmail: ngoài phạm vi; portfolioByMonth: tcif.portfolio-by-month'] },
     );
   }
 }
