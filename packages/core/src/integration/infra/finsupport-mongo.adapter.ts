@@ -54,6 +54,7 @@ export const FINSUPPORT_COLLECTIONS = {
   tcgfMonthlyReport: 'tcsc_fin_tcgf_monthly_reports',
   fiinTradingData: 'tcsc_fiin_trading_datas',
   tcgfDanhMuc: 'tcgf_danh_mucs',
+  tcamCustomerCashBalance: 'tcam_qlts_customer_cashbalances',
   tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
   tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
   tcgfInvestorCcqTrans: 'tcsc_fin_tcgf_investorccqtrans',
@@ -494,6 +495,16 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     return this.col(FINSUPPORT_COLLECTIONS.tcgfInvestorCcqTrans)
       .find(q, { projection: { _id: 0, S_ManagementFee: 1, InvestorAccount: 1, dateInt: 1 } })
       .toArray();
+  }
+
+  async listTcamCustomerCashBalances(clientId: string, dateInts: readonly number[]) {
+    const docs = await this.col(FINSUPPORT_COLLECTIONS.tcamCustomerCashBalance)
+      .find(
+        { dateInt: { $in: [...dateInts] }, client_id: clientId },
+        { projection: { _id: 0, dateInt: 1, amount: 1 }, sort: { dateInt: 1 } },
+      )
+      .toArray();
+    return docs.map((d) => ({ dateInt: legacyInt(d.dateInt), amount: legacyDecimal(d.amount) }));
   }
 
   async getTcgfCtvSetting() {

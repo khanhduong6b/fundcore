@@ -55,6 +55,12 @@ export interface BravoReportParams {
   TongHopNhapXuatTonCK: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kcd_BangCanDoiTaiKhoanNgoaiBangExpenseCatg (AccountLevel 9), chỉ dòng IsGroup = false */
   CanDoiTaiKhoanNgoaiBang: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
+  /** = crawlBangCanDoiTkNbTcam (PL5): cùng proc ngoại bảng nhưng KHÔNG lọc IsGroup */
+  CanDoiTaiKhoanNgoaiBangRaw: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
+  /** = crawlReportDanhGiaDMDauTu (PL5): usp_Vcd_InventoryReportByWarehouseCK đến ngày */
+  InventoryReportByWarehouseCK: { toDate: IsoDate; customerId: string };
+  /** = crawlBangKeChungTu (PL5): usp_Vct_BangKeChungTu theo khách */
+  BangKeChungTu: { fromDate: IsoDate; toDate: IsoDate; customerId: string };
   /** usp_Kqt_BaoCaoChiTietHopDongDauTu (PL7) */
   BaoCaoChiTietHopDongDauTu: { toDate: IsoDate };
   /** TCAM – cân đối TK (AccountLevel 5) */

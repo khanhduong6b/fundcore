@@ -273,6 +273,11 @@ export interface FinsupportReadPort {
     toDateInt: number,
     activeOnly: boolean,
   ): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** tcam_qlts_customer_cashbalances theo client_id + dateInt ∈ dates (sort dateInt tăng) – PL5 tiền gửi */
+  listTcamCustomerCashBalances(
+    clientId: string,
+    dateInts: readonly number[],
+  ): Promise<readonly { readonly dateInt: number; readonly amount: string }[]>;
   /** tcam_qlts_tcgf_ctv_settings findOne({}) */
   getTcgfCtvSetting(): Promise<Readonly<Record<string, unknown>> | null>;
   /** tcam_qlts_tcgf_ctv_fee_datas / _details đã chốt (isLatest) của tháng */
