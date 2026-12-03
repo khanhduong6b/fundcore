@@ -5,6 +5,7 @@ import type { Model } from 'mongoose';
 import { FINSUPPORT_READ_PORT, type FinsupportReadPort } from '../../../integration';
 import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '../../domain/report-model';
 import { ReportParamError } from '../../domain/report-model';
+import { roaeRoaa } from '../../domain/tcam/balance-sheet-1125';
 import { fundNavGrowth, tcgfTaiSanRongSeries, tcgfVsIndexMonthly } from '../../domain/tcam/report-ic';
 import {
   COCAU_CHI_PHI_CATEGORIES,
@@ -19,6 +20,7 @@ import { col, parseIntParam, result } from '../report-kit';
 import { TcgfMonthlyReport } from '../tcgf/monthly.report';
 import { TcifD27SeriesReport } from '../tcif/asset.reports';
 import { TcifPerformanceLuyKeReport } from '../tcif/performance.report';
+import { TcamKqhdkdBalanceReport } from './balance-sheet-1125.report';
 import { TcamKqhdkdReport } from './kqhdkd.report';
 
 const ddmmyyyy = (y: number, m0: number, d: number) => {
@@ -35,7 +37,8 @@ const tableRows = (r: ReportResult, key: string) => r.tables.find((t) => t.key =
  * C4 – BC KQKD gửi IC (exportBCKQKDSendIC / renderChartBCKQKDSendIC), phần dữ liệu.
  * Phần 1: thông tin kỳ, NAV quỹ TCIF/TCGF so với NAV gốc, hiệu quả TCIF/TCGF so với VN-Index.
  * Phần 2: tab KQHĐKD (bảng tháng, KPI vs kế hoạch, cơ cấu doanh thu/chi phí, chi phí theo tháng).
- * Các khối ROAE-ROAA/cơ cấu TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
+ * Phần 3: ROAE/ROAA 4 quý (CĐKT 1125 + KQHĐKD năm nay và năm trước).
+ * Các khối cơ cấu TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
  */
 @Injectable()
 export class TcamReportIcReport implements ReportHandler {
@@ -61,6 +64,7 @@ export class TcamReportIcReport implements ReportHandler {
     private readonly tcifLuyKe: TcifPerformanceLuyKeReport,
     private readonly tcgfMonthly: TcgfMonthlyReport,
     private readonly kqhdkd: TcamKqhdkdReport,
+    private readonly balance1125: TcamKqhdkdBalanceReport,
   ) {}
 
   async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
@@ -70,7 +74,7 @@ export class TcamReportIcReport implements ReportHandler {
     const conf = await this.settings.findOne({ key: 'default' }).lean();
     if (!conf) throw new ReportParamError('Thiếu cấu hình tcam_ic_report_settings (chạy migration)');
     const p = { year: String(year), month: String(month) };
-    const [d27, luyke, monthly, tsr, kq] = await Promise.all([
+    const [d27, luyke, monthly, tsr, kq, kqPrev, bs] = await Promise.all([
       this.tcifD27.run(p, ctx),
       this.tcifLuyKe.run(p, ctx),
       this.tcgfMonthly.run(p, ctx),
@@ -79,7 +83,13 @@ export class TcamReportIcReport implements ReportHandler {
         year,
         Array.from({ length: month }, (_, i) => i + 1),
       ),
+      this.kqhdkd.compute(
+        year - 1,
+        Array.from({ length: 12 }, (_, i) => i + 1),
+      ),
+      this.balance1125.compute([year, year - 1, year - 2], ctx.clock.today.iso),
     ]);
+    const roa = roaeRoaa(year, month, kq.dataByMonth, kqPrev.dataByMonth, bs.dataAssetScope);
     const keHoach = {
       lnttNam: dec(conf.keHoachLnttNam),
       lnttQuy: dec(conf.keHoachLnttQuy),
@@ -99,6 +109,9 @@ export class TcamReportIcReport implements ReportHandler {
       { key: 'prevYear', value: String(year - 1) },
       { key: 'lastDateOfMonthStr', value: ddmmyyyy(year, month, 0) },
       { key: 'lastDateOfPreMonthStr', value: ddmmyyyy(year, month - 1, 0) },
+      { key: 'nearestQuarter', value: String(roa.nearest.quarter).padStart(2, '0') },
+      { key: 'nearestQuarterText', value: ['I', 'II', 'III', 'IV'][roa.nearest.quarter - 1] ?? '' },
+      { key: 'nearestYear', value: String(roa.nearest.year) },
     ];
     const navRows: ReportRow[] = [
       {
@@ -245,6 +258,26 @@ export class TcamReportIcReport implements ReportHandler {
           rows: expenseBreakdown(kq.chiPhiList).map((x) => ({ label: x.label, value: f(x.value) })),
         },
         {
+          key: 'roaeRoaa',
+          title: 'ROAE & ROAA 4 quý gần nhất (%)',
+          columns: [
+            col('label', 'Quý'),
+            col('profit', 'LNST quý', 'decimal', 0),
+            col('avgEquity', 'VCSH bình quân', 'decimal', 0),
+            col('avgAsset', 'Tổng TS bình quân', 'decimal', 0),
+            col('roae', 'ROAE (%)', 'decimal', 2),
+            col('roaa', 'ROAA (%)', 'decimal', 2),
+          ],
+          rows: roa.rows.map((r) => ({
+            label: r.label,
+            profit: f(r.profit),
+            avgEquity: f(r.avgEquity),
+            avgAsset: f(r.avgAsset),
+            roae: f(r.roae),
+            roaa: f(r.roaa),
+          })),
+        },
+        {
           key: 'coCauChiPhi',
           title: `Chi phí theo tháng (${year}) (tỷ đồng)`,
           columns: [
@@ -262,7 +295,7 @@ export class TcamReportIcReport implements ReportHandler {
       {
         notes: [
           'NAV gốc lấy từ cấu hình tcam_ic_report_settings',
-          'Phần tiếp: ROAE/ROAA, cơ cấu TS/NV, doanh thu/chi phí, ROAE/ROAA, danh mục CK, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
+          'Phần tiếp: cơ cấu TS/NV, doanh thu/chi phí, ROAE/ROAA, danh mục CK, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
         ],
         warnings: [
           ...(conf.keHoachLnttNam === undefined

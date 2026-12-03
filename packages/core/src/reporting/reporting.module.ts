@@ -12,15 +12,10 @@ import {
   TcifPortfolioByMonthReport,
 } from './application/shared/portfolio-by-month.report';
 import { TcamAllocationReport } from './application/tcam/allocation.report';
+import { TcamKqhdkdBalanceReport } from './application/tcam/balance-sheet-1125.report';
 import { TcamBangKeTncnReport } from './application/tcam/bangke-tncn.report';
 import { TcamBuySellReport } from './application/tcam/buy-sell.report';
-import {
-  TcamBchdReport,
-  TcamEkycEsignReport,
-  TcamKqhdkdBalanceReport,
-  TcamKsnbReport,
-  TcamQtrrReport,
-} from './application/tcam/cfo.reports';
+import { TcamBchdReport, TcamEkycEsignReport, TcamKsnbReport, TcamQtrrReport } from './application/tcam/cfo.reports';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
 import { TcamDataCheckUploadsReport } from './application/tcam/data-check.report';
 import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';

@@ -58,6 +58,7 @@ export const FINSUPPORT_COLLECTIONS = {
   soTongHopTaiKhoan: 'tcam_sotonghoptaikhoans',
   tcgfCanDoiKeToan: 'tcsc_fin_tcgf_candoiketoans',
   tcamChiPhi: 'tcam_qlts_chi_phis',
+  tcamBalanceSheet: 'tcam_qlts_balance_sheets',
   tcamBangKeChungTu: 'tcam_bangkechungtus',
   tcgfInvestorBalance: 'tcsc_fin_tcgf_investor_balances',
   tcgfNdtCcq: 'tcsc_fin_tcgf_baocaotonghopndtccqs',
@@ -552,6 +553,12 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
         { year, month: { $in: [...months] } },
         { projection: { _id: 0, ExpenseCatgCode: 1, ExpenseCatgName: 1, Amount: 1, month: 1, year: 1 } },
       )
+      .toArray();
+  }
+
+  async listTcamBalanceSheets(years: readonly number[]) {
+    return this.col(FINSUPPORT_COLLECTIONS.tcamBalanceSheet)
+      .find({ year: { $in: [...years] } }, { projection: { _id: 0 } })
       .toArray();
   }
 

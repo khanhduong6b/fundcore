@@ -60,8 +60,11 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
       res({ luyke: [{ year: '2026', month: '11', percentDM: '0.12', percentVNIndex: '0.05' }] }) as never,
       res({ navccq: [], index: [] }) as never,
       { compute: async () => ({ chiPhiList: [], doanhThu: {}, dataByMonth: [] }) } as never,
+      {
+        compute: async () => ({ dataTaiSan: [], dataNguonVon: [], dataAssetScope: [], dataFinancialSpotlight: [] }),
+      } as never,
     );
-    const r = await h.run({ month: '11', year: '2026' }, {} as never);
+    const r = await h.run({ month: '11', year: '2026' }, { clock: { today: { iso: '2026-12-03' } } } as never);
     const nav = r.tables.find((t) => t.key === 'navFunds')?.rows ?? [];
     expect(nav[0]).toMatchObject({ fund: 'TCIF', nav: '60', growthPercent: '20' });
     expect(nav[1]).toMatchObject({ fund: 'TCGF', nav: '60.4', trend: 'tăng trưởng' });
@@ -72,5 +75,7 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
     expect(r.tables.find((t) => t.key === 'info')?.rows.find((x) => x.key === 'lastDateOfPreMonthStr')?.value).toBe(
       '31/10/2026',
     );
+    expect(r.tables.find((t) => t.key === 'info')?.rows.find((x) => x.key === 'nearestQuarterText')?.value).toBe('III');
+    expect(r.tables.find((t) => t.key === 'roaeRoaa')?.rows).toHaveLength(4);
   });
 });

@@ -300,6 +300,8 @@ export interface FinsupportReadPort {
   listTcamBangKeOpex(year: number, month: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** = TCAM_ChiPhi (tcam_qlts_chi_phis) {year, month ∈ months}: ExpenseCatgCode/Name, Amount, month, year (thô) */
   listTcamChiPhi(year: number, months: readonly number[]): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  /** = TCAM_BalanceSheet (tcam_qlts_balance_sheets, BCTC 1125 đã lưu) {year ∈ years} (thô) */
+  listTcamBalanceSheets(years: readonly number[]): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** = getTcgfTaiSanRongSeries: tcsc_fin_tcgf_candoiketoans {year, month 1..toMonth} → TaiSanRongCuaQuy (thô) */
   listTcgfTaiSanRong(year: number, toMonth: number): Promise<readonly Readonly<Record<string, unknown>>[]>;
   /** tcam_qlts_tcgf_ctv_settings findOne({}) */

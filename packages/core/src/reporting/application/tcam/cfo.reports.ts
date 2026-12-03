@@ -132,46 +132,6 @@ export class TcamBchdReport implements ReportHandler {
   }
 }
 
-/** C7 – KQHĐKD / CĐKT 1125 (Bravo). */
-@Injectable()
-export class TcamKqhdkdBalanceReport implements ReportHandler {
-  readonly definition: ReportDefinition = {
-    id: 'tcam.kqhdkd-balance',
-    code: 'C7',
-    fund: 'TCAM',
-    title: 'TCAM – CĐKT 1125',
-    description: 'Port balance-sheet-1125: Bravo CanDoiTaiKhoan (KQHĐKD: tcam.kqhdkd).',
-    legacyRoutes: ['GET /tcam/balance-sheet-1125'],
-    params: [{ ...P_FROM, required: true }, P_TO],
-    exports: ['xlsx'],
-    sources: ['BRAVO'],
-  };
-  constructor(@Inject(BRAVO_READ_PORT) private readonly bravo: BravoReadPort) {}
-  async run(params: ReportParams, ctx: ReportContext): Promise<ReportResult> {
-    const to = parseDate(params.toDate, 'Đến ngày', ctx.clock.today);
-    const from = parseDate(params.fromDate, 'Từ ngày');
-    const rows = await this.bravo.runReport('CanDoiTaiKhoanTCAM', { fromDate: from.iso, toDate: to.iso });
-    return result(this.definition, { fromDate: from.iso, toDate: to.iso }, [
-      {
-        key: 'balance',
-        title: 'Cân đối / KQHĐKD nguồn',
-        columns: [
-          col('account', 'TK'),
-          col('name', 'Tên'),
-          col('debit', 'Nợ', 'decimal', 0),
-          col('credit', 'Có', 'decimal', 0),
-        ],
-        rows: rows.slice(0, 500).map((r) => ({
-          account: String(r.Account ?? ''),
-          name: String(r.AccountName ?? ''),
-          debit: String(r.DebitBal2 ?? '0'),
-          credit: String(r.CreditBal2 ?? '0'),
-        })),
-      },
-    ]);
-  }
-}
-
 /** C8 – Dữ liệu cung cấp KSNB (3 quỹ tóm tắt). */
 @Injectable()
 export class TcamKsnbReport implements ReportHandler {
