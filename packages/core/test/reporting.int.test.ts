@@ -323,6 +323,23 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     ).toHaveLength(0);
   });
 
+  it('Q15 tổng hợp đầu tư KH: NAV đầu kỳ = chốt sổ gần nhất, lợi nhuận, VNINDEX', async () => {
+    const r = await reports.run('tcam.investment-summary', { clientId: 'TK002', date: '2026-09-30' }, admin, { today });
+    const v = Object.fromEntries(rowsOf(r).map((x) => [x.key, x.value]));
+    expect(v).toMatchObject({
+      navDauKy: '1100000000.4',
+      navKyTruoc: '0',
+      navKyNay: '1180000000',
+      loiNhuanLuyKe: '79999999.6',
+      vnindexKyNay: '1313',
+      vnindexKyTruoc: '1300',
+      vnindexDauKy: null,
+    });
+    expect(
+      (await reports.run('tcam.investment-summary', { clientId: 'TK002' }, stranger, { today })).tables,
+    ).toHaveLength(0);
+  });
+
   const browser = [
     '/usr/bin/google-chrome',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
