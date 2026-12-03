@@ -5,7 +5,15 @@ import type { Model } from 'mongoose';
 import { FINSUPPORT_READ_PORT, type FinsupportReadPort } from '../../../integration';
 import type { ReportDefinition, ReportParams, ReportResult, ReportRow } from '../../domain/report-model';
 import { ReportParamError } from '../../domain/report-model';
-import { roaeRoaa } from '../../domain/tcam/balance-sheet-1125';
+import {
+  BS_ASSET_ITEMS,
+  BS_ASSET_SCOPE_ITEMS,
+  BS_CAPITAL_ITEMS,
+  roaeRoaa,
+  type StackChart,
+  stackByQuarter,
+  stackByYear,
+} from '../../domain/tcam/balance-sheet-1125';
 import { fundNavGrowth, tcgfTaiSanRongSeries, tcgfVsIndexMonthly } from '../../domain/tcam/report-ic';
 import {
   COCAU_CHI_PHI_CATEGORIES,
@@ -31,6 +39,16 @@ const dec = (v: unknown) => {
   const s = v === null || v === undefined || v === '' ? '0' : String(v);
   return /^-?\d+(\.\d+)?(e[-+]?\d+)?$/i.test(s) ? new Decimal(s) : new Decimal(0);
 };
+/** biểu đồ cột chồng → bảng: mỗi nhãn (quý/năm) một dòng, mỗi ItemNo một cột */
+const stackTable = (key: string, title: string, firstCol: string, c: StackChart) => ({
+  key,
+  title,
+  columns: [col('label', firstCol), ...c.datasets.map((d) => col(`i${d.itemNo}`, d.label, 'decimal', 0))],
+  rows: c.labels.map((label, i) => ({
+    label,
+    ...Object.fromEntries(c.datasets.map((d) => [`i${d.itemNo}`, (d.data[i] as Decimal).toFixed()])),
+  })),
+});
 const tableRows = (r: ReportResult, key: string) => r.tables.find((t) => t.key === key)?.rows ?? [];
 
 /**
@@ -38,7 +56,8 @@ const tableRows = (r: ReportResult, key: string) => r.tables.find((t) => t.key =
  * Phần 1: thông tin kỳ, NAV quỹ TCIF/TCGF so với NAV gốc, hiệu quả TCIF/TCGF so với VN-Index.
  * Phần 2: tab KQHĐKD (bảng tháng, KPI vs kế hoạch, cơ cấu doanh thu/chi phí, chi phí theo tháng).
  * Phần 3: ROAE/ROAA 4 quý (CĐKT 1125 + KQHĐKD năm nay và năm trước).
- * Các khối cơ cấu TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
+ * Phần 4: quy mô TS/VCSH theo quý, cơ cấu TS / NV theo năm (CĐKT 1125 đến tháng).
+ * Các khối TS-NV/doanh thu/chi phí/ROAE-ROAA/danh mục/AUM/tiêu điểm: phần tiếp theo. Word/PDF/email ngoài phạm vi dữ liệu.
  */
 @Injectable()
 export class TcamReportIcReport implements ReportHandler {
@@ -74,7 +93,7 @@ export class TcamReportIcReport implements ReportHandler {
     const conf = await this.settings.findOne({ key: 'default' }).lean();
     if (!conf) throw new ReportParamError('Thiếu cấu hình tcam_ic_report_settings (chạy migration)');
     const p = { year: String(year), month: String(month) };
-    const [d27, luyke, monthly, tsr, kq, kqPrev, bs] = await Promise.all([
+    const [d27, luyke, monthly, tsr, kq, kqPrev, bs, bsToMonth] = await Promise.all([
       this.tcifD27.run(p, ctx),
       this.tcifLuyKe.run(p, ctx),
       this.tcgfMonthly.run(p, ctx),
@@ -88,6 +107,7 @@ export class TcamReportIcReport implements ReportHandler {
         Array.from({ length: 12 }, (_, i) => i + 1),
       ),
       this.balance1125.compute([year, year - 1, year - 2], ctx.clock.today.iso),
+      this.balance1125.compute([year, year - 1, year - 2], ctx.clock.today.iso, month),
     ]);
     const roa = roaeRoaa(year, month, kq.dataByMonth, kqPrev.dataByMonth, bs.dataAssetScope);
     const keHoach = {
@@ -257,6 +277,24 @@ export class TcamReportIcReport implements ReportHandler {
           columns: [col('label', 'Khoản mục'), col('value', 'Giá trị', 'decimal', 2)],
           rows: expenseBreakdown(kq.chiPhiList).map((x) => ({ label: x.label, value: f(x.value) })),
         },
+        stackTable(
+          'quyMoTsVcsh',
+          'Quy mô tổng tài sản & VCSH 4 quý gần nhất (đồng)',
+          'Quý',
+          stackByQuarter(bsToMonth.dataAssetScope, BS_ASSET_SCOPE_ITEMS, year, month),
+        ),
+        stackTable(
+          'coCauTaiSan',
+          'Cơ cấu tài sản theo năm (đồng)',
+          'Năm',
+          stackByYear(bsToMonth.dataTaiSan, BS_ASSET_ITEMS),
+        ),
+        stackTable(
+          'coCauNguonVon',
+          'Cơ cấu nguồn vốn theo năm (đồng)',
+          'Năm',
+          stackByYear(bsToMonth.dataNguonVon, BS_CAPITAL_ITEMS),
+        ),
         {
           key: 'roaeRoaa',
           title: 'ROAE & ROAA 4 quý gần nhất (%)',
@@ -295,7 +333,7 @@ export class TcamReportIcReport implements ReportHandler {
       {
         notes: [
           'NAV gốc lấy từ cấu hình tcam_ic_report_settings',
-          'Phần tiếp: cơ cấu TS/NV, doanh thu/chi phí, ROAE/ROAA, danh mục CK, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
+          'Phần tiếp: doanh thu KD, danh mục CK, hiệu quả danh mục vs VN-Index, cơ cấu doanh thu, AUM, tiêu điểm; Word/PDF (template) & email ngoài phạm vi',
         ],
         warnings: [
           ...(conf.keHoachLnttNam === undefined

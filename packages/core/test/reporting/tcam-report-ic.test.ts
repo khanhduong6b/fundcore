@@ -77,5 +77,6 @@ describe('C4 BC KQKD gửi IC – phần quỹ', () => {
     );
     expect(r.tables.find((t) => t.key === 'info')?.rows.find((x) => x.key === 'nearestQuarterText')?.value).toBe('III');
     expect(r.tables.find((t) => t.key === 'roaeRoaa')?.rows).toHaveLength(4);
+    expect(r.tables.map((t) => t.key)).toEqual(expect.arrayContaining(['quyMoTsVcsh', 'coCauTaiSan', 'coCauNguonVon']));
   });
 });

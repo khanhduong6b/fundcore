@@ -83,7 +83,23 @@ export interface BalanceSheet1125 {
   readonly dataFinancialSpotlight: Row[];
 }
 
-export function balanceSheet1125(raw: readonly Row[], todayIso: string): BalanceSheet1125 {
+/**
+ * toMonth = getBalanceSheet1125ToMonth (finsupport main 15bce0576): năm lớn nhất trong `years` chỉ giữ tháng ≤ toMonth,
+ * các năm khác giữ nguyên; phần lọc còn lại giống getBalanceSheet1125.
+ */
+export function balanceSheet1125(
+  rawAll: readonly Row[],
+  todayIso: string,
+  toMonth?: { years: readonly number[]; month: number },
+): BalanceSheet1125 {
+  const maxYear = toMonth ? Math.max(...toMonth.years) : 0;
+  const raw = toMonth
+    ? rawAll.filter((r) => {
+        if (Number(r.year) !== maxYear) return true;
+        const m = Number(r.month);
+        return Number.isFinite(m) && m <= toMonth.month;
+      })
+    : rawAll;
   const pick = (items: readonly string[]) => raw.filter((r) => items.includes(String(r.ItemNo ?? '')));
   return {
     dataTaiSan: filterLatestByYear(pick(BS_ASSET_ITEMS), todayIso),
@@ -223,4 +239,97 @@ export function roaeRoaa(
     };
   });
   return { rows, nearest: quarters[quarters.length - 1] as YearQuarter };
+}
+
+// ---- Biểu đồ quy mô TS/VCSH (theo quý) & cơ cấu TS/NV (theo năm) ----
+
+/** nameMap finsupport (nhãn mặc định khi bản ghi không có ItemName) */
+export const BS_ITEM_NAMES: Readonly<Record<string, string>> = {
+  '110': 'Tiền và tương đương tiền',
+  '120': 'Các khoản đầu tư tài chính ngắn hạn',
+  '130': 'Các khoản phải thu ngắn hạn',
+  '210': 'Các khoản đầu tư tài chính dài hạn',
+  '220': 'Các khoản phải thu dài hạn',
+  '250': 'Tài sản cố định',
+  '400': 'Vốn chủ sỡ hữu',
+  '300': 'Tổng nợ',
+  '270': 'Tổng tài sản',
+};
+
+export interface StackChart {
+  readonly labels: string[];
+  readonly datasets: { itemNo: string; label: string; data: Decimal[] }[];
+}
+
+const monthOfRow = (r: Row): number | null => {
+  for (const k of ['month', 'Month', 'MONTH', 'Period']) if (r[k]) return Number(r[k]);
+  if (typeof r.date === 'string') {
+    const parts = r.date.split('/');
+    if (parts.length === 3) return Number(parts[1]);
+  }
+  return null;
+};
+const closeAmount = (r: Row) => num(r.CloseAmount || 0);
+
+/** = buildStackDataByQuarter: bỏ quý sau kỳ báo cáo (quý chưa đóng cũng bỏ), cộng CloseAmount theo ItemNo, lấy 4 quý cuối */
+export function stackByQuarter(
+  rows: readonly Row[],
+  itemNos: readonly string[],
+  reportYear: number, // allow-number: năm
+  reportMonth: number, // allow-number: tháng
+): StackChart {
+  if (rows.length === 0) return { labels: [], datasets: [] };
+  const rq = Math.ceil(reportMonth / 3);
+  const closed = reportMonth % 3 === 0;
+  const qm = new Map<string, { year: number; quarter: number; items: Map<string, Decimal> }>();
+  const names = new Map<string, string>();
+  for (const r of rows) {
+    const y = Number(r.year);
+    const m = monthOfRow(r);
+    if (!y || !m) continue;
+    const q = Math.ceil(m / 3);
+    if (y > reportYear || (y === reportYear && (closed ? q > rq : q >= rq))) continue;
+    const key = `${y} Q${q}`;
+    const e = qm.get(key) ?? { year: y, quarter: q, items: new Map<string, Decimal>() };
+    qm.set(key, e);
+    const it = String(r.ItemNo ?? '');
+    e.items.set(it, (e.items.get(it) ?? Z).plus(closeAmount(r)));
+    if (r.ItemNo && r.ItemName) names.set(it, String(r.ItemName));
+  }
+  const last4 = [...qm.entries()]
+    .map(([key, v]) => ({ key, ...v }))
+    .sort((a, b) => a.year * 10 + a.quarter - (b.year * 10 + b.quarter))
+    .slice(-4);
+  return {
+    labels: last4.map((x) => x.key),
+    datasets: itemNos.map((itemNo) => ({
+      itemNo,
+      label: names.get(itemNo) || BS_ITEM_NAMES[itemNo] || '',
+      data: last4.map((q) => q.items.get(itemNo) ?? Z),
+    })),
+  };
+}
+
+/** = buildStackData (renderChartCoCauTSVaCoCauNguonVon): cộng CloseAmount theo năm × ItemNo, nhãn năm sắp tăng */
+export function stackByYear(rows: readonly Row[], itemNos: readonly string[]): StackChart {
+  if (rows.length === 0) return { labels: [], datasets: [] };
+  const ym2 = new Map<string, Map<string, Decimal>>();
+  const names = new Map<string, string>();
+  for (const r of rows) {
+    const y = String(r.year ?? '') || 'N/A';
+    const e = ym2.get(y) ?? new Map<string, Decimal>();
+    ym2.set(y, e);
+    const it = String(r.ItemNo ?? '');
+    e.set(it, (e.get(it) ?? Z).plus(closeAmount(r)));
+    if (r.ItemNo && r.ItemName) names.set(it, String(r.ItemName));
+  }
+  const labels = [...ym2.keys()].sort();
+  return {
+    labels,
+    datasets: itemNos.map((itemNo) => ({
+      itemNo,
+      label: names.get(itemNo) || BS_ITEM_NAMES[itemNo] || '',
+      data: labels.map((y) => ym2.get(y)?.get(itemNo) ?? Z),
+    })),
+  };
 }

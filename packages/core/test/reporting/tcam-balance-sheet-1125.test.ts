@@ -8,6 +8,8 @@ import {
   lastWorkingDayOfQuarter,
   mapByQuarter,
   roaeRoaa,
+  stackByQuarter,
+  stackByYear,
 } from '../../src/reporting/domain/tcam/balance-sheet-1125';
 import type { KqhdkdMonth } from '../../src/reporting/domain/tcam/kqhdkd';
 
@@ -78,5 +80,35 @@ describe('C7 CĐKT 1125 (getBalanceSheet1125)', () => {
     expect(q1?.avgEquity.toFixed()).toBe('120');
     expect(q1?.roae.toFixed()).toBe('22.5');
     expect(q1?.roaa.toFixed()).toBe('10.8');
+  });
+});
+
+describe('C4 quy mô TS/VCSH & cơ cấu TS/NV', () => {
+  it('ToMonth: năm lớn nhất cắt đến tháng, năm khác giữ', () => {
+    const rows = [r(2026, 9, '400', 1), r(2026, 10, '400', 2), r(2025, 12, '400', 3)];
+    const bs = balanceSheet1125(rows, '2026-12-03', { years: [2026, 2025], month: 9 });
+    expect(bs.dataNguonVon.map((x) => x.CloseAmount)).toEqual([1, 3]);
+  });
+  it('stackByQuarter: bỏ quý chưa đóng của kỳ báo cáo, 4 quý cuối', () => {
+    const rows = [
+      r(2025, 3, '400', 1),
+      r(2025, 6, '400', 2),
+      r(2025, 9, '400', 3),
+      r(2025, 12, '400', 4),
+      r(2026, 3, '400', 5),
+      r(2026, 3, '270', 9),
+      r(2026, 6, '400', 6),
+    ];
+    const c = stackByQuarter(rows, ['400', '270'], 2026, 5);
+    expect(c.labels).toEqual(['2025 Q2', '2025 Q3', '2025 Q4', '2026 Q1']);
+    expect(c.datasets[0]?.label).toBe('Vốn chủ sỡ hữu');
+    expect(c.datasets[1]?.data.map((x) => x.toFixed())).toEqual(['0', '0', '0', '9']);
+    expect(stackByQuarter(rows, ['400'], 2026, 6).labels.at(-1)).toBe('2026 Q2');
+  });
+  it('stackByYear: cộng theo năm, ItemName ưu tiên', () => {
+    const c = stackByYear([{ ...r(2025, 12, '110', 2), ItemName: 'Tiền' }, r(2024, 12, '110', 1)], ['110', '120']);
+    expect(c.labels).toEqual(['2024', '2025']);
+    expect(c.datasets[0]?.label).toBe('Tiền');
+    expect(c.datasets[1]?.data.map((x) => x.toFixed())).toEqual(['0', '0']);
   });
 });
