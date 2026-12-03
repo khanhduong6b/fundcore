@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
 import { IntegrationModule } from '../integration';
 import { ReferenceModule } from '../reference';
+import { PeriodCloseService } from './application/period-close.service';
 import { REPORT_HANDLERS, type ReportHandler } from './application/report-handler';
 import { ReportingFacade } from './application/reporting.facade';
 import { TcamCustomerReport } from './application/tcam/customer-report.report';
+import { TcamDinhKyReport } from './application/tcam/dinh-ky.report';
 import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './application/tcam/fees.reports';
 import { TcamCbFactorsReport, TcamGroupPortfolioReport } from './application/tcam/group.reports';
 import { TcamInvestmentSummaryReport } from './application/tcam/investment-summary.report';
 import { TcamCustomerOverviewReport, TcamNavByMonthReport } from './application/tcam/overview.reports';
 import { TcamPcrtReport } from './application/tcam/pcrt.report';
+import { TcamPeriodCloseStatusReport } from './application/tcam/period-close.report';
 import {
   TcamCashflowReport,
   TcamCurrentCapitalReport,
@@ -21,6 +25,7 @@ import { TcamTradeSummaryReport } from './application/tcam/trade-summary.report'
 import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamFeeService } from './application/tcam-fee.service';
 import { WorkingDays } from './application/working-days';
+import { PERIOD_CLOSE_MODEL, PeriodCloseSchema } from './infra/schemas/period-close.schema';
 
 /** Danh sách handler báo cáo; thêm báo cáo mới = thêm class vào đây */
 export const REPORT_HANDLER_CLASSES = [
@@ -40,15 +45,22 @@ export const REPORT_HANDLER_CLASSES = [
   TcamCbFactorsReport,
   TcamInvestmentSummaryReport,
   TcamTradeSummaryReport,
+  TcamPeriodCloseStatusReport,
+  TcamDinhKyReport,
   TcamCustomerOverviewReport,
   TcamNavByMonthReport,
 ];
 
 @Module({
-  imports: [IntegrationModule, ReferenceModule],
+  imports: [
+    MongooseModule.forFeature([{ name: PERIOD_CLOSE_MODEL, schema: PeriodCloseSchema }]),
+    IntegrationModule,
+    ReferenceModule,
+  ],
   providers: [
     WorkingDays,
     TcamFeeService,
+    PeriodCloseService,
     ...REPORT_HANDLER_CLASSES,
     {
       provide: REPORT_HANDLERS,
@@ -57,6 +69,6 @@ export const REPORT_HANDLER_CLASSES = [
     },
     ReportingFacade,
   ],
-  exports: [ReportingFacade, TcamFeeService],
+  exports: [PeriodCloseService, ReportingFacade, TcamFeeService],
 })
 export class ReportingModule {}

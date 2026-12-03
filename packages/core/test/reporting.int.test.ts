@@ -419,4 +419,17 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     expect(vnd(rowsOf(bravoOnly, 'summary').find((r) => r.key === 'feeBrokerBuy')?.value)).toBe(3_000);
     expect(vnd(rowsOf(bravoOnly, 'summary').find((r) => r.key === 'buyAllocationFee')?.value)).toBe(3_000); // 10M * 0.0003
   });
+  it('Q20 dinh-ky + period-close status (fundcore own)', async () => {
+    const dk = await reports.run('tcam.dinh-ky', { date: '2026-09-30' }, admin, today);
+    const meta = rowsOf(dk, 'meta');
+    expect(meta.find((r) => r.key === 'doanhThuDuKien')?.value).toBe('50500000'); // 1.5M+9M+40M từ fixture reportData
+    expect(Number(meta.find((r) => r.key === 'customersCurrent')?.value)).toBeGreaterThan(0);
+    const st = await reports.run(
+      'tcam.period-close-status',
+      { tabName: 'dinh-ky', periodKey: '2026-09' },
+      admin,
+      today,
+    );
+    expect(rowsOf(st, 'status')[0]?.value).toBe('chưa chốt');
+  });
 });

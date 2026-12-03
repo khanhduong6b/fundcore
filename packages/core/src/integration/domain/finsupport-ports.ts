@@ -212,6 +212,10 @@ export interface FinsupportReadPort {
   findLatestNavDateInt(kind: 'nav' | 'navReport', fromDateInt: number, toDateInt: number): Promise<number | null>;
   /** tcam_qlts_nav_report của ngày */
   listNavReportsByDate(dateInt: number): Promise<LegacyNav[]>;
+  /** tcam_qlts_report_data (doanh thu dự kiến từ danhMuc.managementFee + performanceFee) */
+  findQltsReportData(
+    dateInt: number,
+  ): Promise<{ readonly managementFee: string; readonly performanceFee: string } | null>;
   /** bảng kê chứng từ Bravo đã lưu (bravo_tcam_bangkechungtu) theo CustomerId – mỗi bản ghi là danh sách dòng của 1 ngày */
   listBravoVoucherDays(
     fromDateInt: number,

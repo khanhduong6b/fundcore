@@ -1,3 +1,4 @@
+import { Decimal } from '@fundcore/kernel';
 import type mongoose from 'mongoose';
 import type {
   CashFlowV2Query,
@@ -377,6 +378,19 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
       .limit(1)
       .next();
     return d ? legacyInt(d.dateInt) : null;
+  }
+
+  async findQltsReportData(dateInt: number) {
+    const d = await this.col(FINSUPPORT_COLLECTIONS.reportData).findOne({ dateInt });
+    if (!d) return null;
+    const rows = Array.isArray(d.danhMuc) ? d.danhMuc : [];
+    let m = new Decimal(0);
+    let p = new Decimal(0);
+    for (const r of rows as Doc[]) {
+      m = m.plus(legacyDecimal(r.managementFee));
+      p = p.plus(legacyDecimal(r.performanceFee));
+    }
+    return { managementFee: m.toFixed(), performanceFee: p.toFixed() };
   }
 
   async listNavReportsByDate(dateInt: number) {

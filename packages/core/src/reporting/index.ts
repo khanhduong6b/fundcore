@@ -1,4 +1,5 @@
 // Public facade của module reporting
+export { type PeriodCloseRecord, PeriodCloseService } from './application/period-close.service';
 export type { ExportedFile, ReportContext, ReportHandler } from './application/report-handler';
 export { ReportingFacade, type RunOptions } from './application/reporting.facade';
 export { type FeeRun, type QldmFeeRun, TcamFeeService } from './application/tcam-fee.service';

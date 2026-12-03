@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { DashboardController } from './controllers/dashboard.controller';
 import { HealthController } from './controllers/health.controller';
 import { JobsController } from './controllers/jobs.controller';
+import { PeriodCloseController } from './controllers/period-close.controller';
 import { ReferenceController } from './controllers/reference.controller';
 import { ReportsApiController, ReportsPageController } from './controllers/reports.controller';
 
@@ -14,6 +15,7 @@ import { ReportsApiController, ReportsPageController } from './controllers/repor
     DashboardController,
     ReferenceController,
     JobsController,
+    PeriodCloseController,
     ReportsApiController,
     ReportsPageController,
   ],
