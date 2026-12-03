@@ -4,11 +4,29 @@ import { ReferenceModule } from '../reference';
 import { REPORT_HANDLERS, type ReportHandler } from './application/report-handler';
 import { ReportingFacade } from './application/reporting.facade';
 import { TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport } from './application/tcam/fees.reports';
+import {
+  TcamCashflowReport,
+  TcamCurrentCapitalReport,
+  TcamDanhMucReport,
+  TcamNavsReport,
+  TcamTwrReport,
+} from './application/tcam/portfolio.reports';
+import { TcamTotalTransValueReport } from './application/tcam/transvalue.report';
 import { TcamFeeService } from './application/tcam-fee.service';
 import { WorkingDays } from './application/working-days';
 
 /** Danh sách handler báo cáo; thêm báo cáo mới = thêm class vào đây */
-export const REPORT_HANDLER_CLASSES = [TcamFeesReport, TcamPresumedFeesReport, TcamQldmFeeReport];
+export const REPORT_HANDLER_CLASSES = [
+  TcamDanhMucReport,
+  TcamFeesReport,
+  TcamPresumedFeesReport,
+  TcamQldmFeeReport,
+  TcamNavsReport,
+  TcamTwrReport,
+  TcamCurrentCapitalReport,
+  TcamCashflowReport,
+  TcamTotalTransValueReport,
+];
 
 @Module({
   imports: [IntegrationModule, ReferenceModule],

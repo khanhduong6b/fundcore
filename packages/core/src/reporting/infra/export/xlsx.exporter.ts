@@ -9,7 +9,7 @@ export const NUMFMT_PERCENT = '0.00%';
  * Chuyển ô báo cáo sang giá trị Excel. Excel lưu số dạng double nên đây là ranh giới trình bày
  * duy nhất được phép đổi DecimalString -> number (dữ liệu nghiệp vụ vẫn là Decimal).
  */
-export function excelValue(v: CellValue, c: ReportColumn): ExcelJS.CellValue {
+export function excelValue(v: CellValue | undefined, c: ReportColumn): ExcelJS.CellValue {
   if (v === null || v === undefined || v === '') return null;
   if (c.type === 'text') return String(v);
   if (c.type === 'date') {

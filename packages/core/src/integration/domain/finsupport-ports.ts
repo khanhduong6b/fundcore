@@ -159,6 +159,8 @@ export interface FinsupportReadPort {
     fromDateInt?: number;
     toDateInt: number;
     expenseCodes?: readonly string[];
+    /** mặc định dateInt giảm dần (calculateFees); 'natural' = thứ tự lưu như find() không sort của finsupport */
+    order?: 'desc' | 'natural';
   }): Promise<LegacyCashFlow[]>;
   listCashFlowsV2(q: CashFlowV2Query): Promise<{ rows: LegacyCashFlow[]; total: number }>;
   cashFlowFilterOptions(): Promise<{

@@ -1,0 +1,32 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import ExcelJS from 'exceljs';
+
+/**
+ * Template Excel chép từ finsupport (route/tcam/template), đổi tên ASCII, chỉ chứa tiêu đề (không có dữ liệu KH).
+ * Vị trí: packages/core/assets/report-templates (cùng độ sâu từ src/ và dist/).
+ */
+export const TEMPLATE_DIR = join(__dirname, '..', '..', '..', '..', 'assets', 'report-templates');
+
+export const TEMPLATES = {
+  tcamThongKeGiaoDich: 'tcam-qldm-thong-ke-giao-dich.xlsx',
+  tcamPcrt: 'tcam-qldm-pcrt.xlsx',
+  tcamProTrade: 'tcam-pro-trade.xlsx',
+  tcifNavCuoiNgay: 'tcif-nav-cuoi-ngay.xlsx',
+} as const;
+
+export async function loadTemplate(name: string): Promise<ExcelJS.Workbook> {
+  const p = join(TEMPLATE_DIR, name);
+  if (!existsSync(p)) throw new Error(`Thiếu template ${name} trong ${TEMPLATE_DIR}`);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(p);
+  return wb;
+}
+
+export const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const THIN_BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: 'thin' },
+  left: { style: 'thin' },
+  bottom: { style: 'thin' },
+  right: { style: 'thin' },
+};

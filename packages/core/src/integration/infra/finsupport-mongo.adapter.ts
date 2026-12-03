@@ -118,12 +118,13 @@ export class FinsupportMongoAdapter implements FinsupportReadPort {
     fromDateInt?: number;
     toDateInt: number;
     expenseCodes?: readonly string[];
+    order?: 'desc' | 'natural';
   }): Promise<LegacyCashFlow[]> {
     const filter: Doc = { customer_code: q.customerCode, dateInt: { $lte: q.toDateInt } };
     if (q.fromDateInt !== undefined) filter.dateInt = { $gte: q.fromDateInt, $lte: q.toDateInt };
     if (q.expenseCodes) filter.expense_code = { $in: [...q.expenseCodes] };
     const docs = await this.col(FINSUPPORT_COLLECTIONS.cashflow)
-      .find(filter, { sort: { dateInt: -1 } })
+      .find(filter, q.order === 'natural' ? {} : { sort: { dateInt: -1 } })
       .toArray();
     return docs.map(toCashFlow);
   }

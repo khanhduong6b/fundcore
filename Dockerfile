@@ -16,6 +16,9 @@ RUN pnpm build
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+# Chromium cho xuất PDF báo cáo (puppeteer-core); template Excel nằm trong packages/core/assets (đã COPY . .)
+RUN apk add --no-cache chromium font-noto
+ENV PDF_BROWSER_PATH=/usr/bin/chromium-browser
 COPY --from=build /app /app
 EXPOSE 3100
 CMD ["node", "apps/api/dist/main.js"]

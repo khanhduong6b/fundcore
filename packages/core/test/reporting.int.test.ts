@@ -4,7 +4,14 @@ import { Test } from '@nestjs/testing';
 import ExcelJS from 'exceljs';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type AuthUser, FundcoreCoreModule, ReportingFacade, type ReportResult } from '../src';
+import {
+  type AuthUser,
+  BRAVO_READ_PORT,
+  type BravoVsdTrade,
+  FundcoreCoreModule,
+  ReportingFacade,
+  type ReportResult,
+} from '../src';
 import { seedFinsupportTcam } from './fixtures/finsupport-tcam';
 import { migrateUp } from './support/migrate';
 import { startReplSet } from './support/mongo';
@@ -33,7 +40,33 @@ beforeAll(async () => {
     FINSUPPORT_MONGODB_URI: legacyUri,
     FINSUPPORT_LEGACY_TZ: 'Asia/Ho_Chi_Minh',
   });
-  const mod = await Test.createTestingModule({ imports: [FundcoreCoreModule.forRoot()] }).compile();
+  const trades: BravoVsdTrade[] = [
+    {
+      transDate: '2026-09-02',
+      paymentDate: '2026-09-04',
+      itemCode: 'AAA',
+      quantity: '1000',
+      unitCost: '30000',
+      amount: '30000000',
+      paymentAmount: '30000000',
+      securityCode: 'VND',
+    },
+    {
+      transDate: '2026-09-03',
+      paymentDate: '2026-09-05',
+      itemCode: 'BBB',
+      quantity: '2000',
+      unitCost: '35000',
+      amount: '70000000',
+      paymentAmount: '70000000',
+      securityCode: 'TCSC',
+    },
+  ];
+  const fakeBravo = { system: 'BRAVO', getVsdTrades: async () => trades };
+  const mod = await Test.createTestingModule({ imports: [FundcoreCoreModule.forRoot()] })
+    .overrideProvider(BRAVO_READ_PORT)
+    .useValue(fakeBravo)
+    .compile();
   const app = await mod.init();
   close = () => app.close();
   reports = app.get(ReportingFacade);
@@ -105,6 +138,62 @@ describe('reporting TCAM-QLDM qua FinsupportMongoAdapter (fixture ẩn danh)', (
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(f.body as unknown as ArrayBuffer);
     expect(wb.worksheets.length).toBeGreaterThan(0);
+  });
+
+  it('Q1 danh mục: vốn + snapshot + TWR từ đầu HĐ', async () => {
+    const r = await reports.run('tcam.danh-muc', { date: '2026-09-30', category: 'all' }, admin, { today });
+    const kh2 = rowsOf(r).find((x) => x.customerCode === 'KH002');
+    expect(kh2?.contractHWM).toBe('1100000000');
+    expect(kh2?.currentCapital).toBe('1150000000');
+    expect(kh2?.nav).toBe('1180000000');
+    expect(Number(kh2?.twr)).toBeCloseTo(0.1, 10);
+    const kh1 = rowsOf(r).find((x) => x.customerCode === 'KH001');
+    expect(kh1?.contractHWM).toBe('1000000000');
+    expect(kh1?.commitedCapital).toBe('1000000000');
+    expect(Number(kh1?.twr)).toBeCloseTo(0.3, 10);
+  });
+
+  it('Q5 NAV, Q6 TWR, Q7 vốn hiện tại, Q8 dòng tiền', async () => {
+    const navs = await reports.run('tcam.navs', { date: '2026-09-30' }, admin, { today });
+    expect(rowsOf(navs, 'navs').map((x) => x.customerCode)).toEqual(['KH002']);
+    const twr = await reports.run('tcam.twr', { clientId: 'TK002', toDate: '2026-09-30' }, admin, { today });
+    const last = rowsOf(twr, 'twr').at(-1);
+    expect(last?.vnindexRaw).toBe('1313');
+    expect(last?.prevVnindexRaw).toBe('1300');
+    const cap = await reports.run('tcam.current-capital', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, {
+      today,
+    });
+    expect(rowsOf(cap, 'capital').map((x) => x.total)).toEqual(['2150000000', '2150000000.5']);
+    const cf = await reports.run('tcam.cashflow', { fromDate: '2026-01-01' }, admin, { today });
+    expect(rowsOf(cf, 'cashflow').map((x) => x.expenseCatgCode)).toEqual(['NB101', 'NB102']);
+    const cfStranger = await reports.run('tcam.cashflow', {}, stranger, { today });
+    expect(cfStranger.tables).toHaveLength(0);
+  });
+
+  it('Q9 thống kê GD CTCK + Excel theo template finsupport', async () => {
+    const r = await reports.run('tcam.total-transvalue', { fromDate: '2026-09-01', toDate: '2026-09-30' }, admin, {
+      today,
+    });
+    expect(rowsOf(r).map((x) => [x.securityCode, x.status])).toEqual([
+      ['VND', '-'],
+      ['TCSC', 'CẢNH BÁO VƯỢT CTY CÓ LIÊN QUAN'],
+    ]);
+    const f = await reports.export(
+      'tcam.total-transvalue',
+      'xlsx',
+      { fromDate: '2026-09-01', toDate: '2026-09-30' },
+      admin,
+      { today },
+    );
+    expect(f.filename).toBe('TCAM_QLDM_THỐNG KÊ GIAO DỊCH NGÀY 2026-09-30.xlsx');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(f.body as unknown as ArrayBuffer);
+    const tk = wb.getWorksheet('Thong ke');
+    expect(tk?.getRow(2).getCell(1).value).toBe('VND');
+    expect(tk?.getRow(4).getCell(1).value).toBe('TỔNG');
+    expect(tk?.getRow(4).getCell(2).value).toBe(100000000);
+    expect(wb.getWorksheet('Detail')?.getCell('A1').value).toBe('THỐNG KÊ GIAO DỊCH CÁC CÔNG TY CHỨNG KHOÁN  NĂM 2026');
+    expect(wb.getWorksheet('Detail')?.getCell('F5').value).toBe(100000000);
   });
 
   const browser = [

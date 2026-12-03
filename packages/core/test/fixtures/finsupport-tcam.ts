@@ -153,6 +153,77 @@ export async function seedFinsupportTcam(db: mongoose.mongo.Db): Promise<void> {
     totalFee: 49_515_068.49315068,
     listFees: [{ expense_code: 'NB101', amount: 1_000_000_000, docdate: vn('2026-01-05') }],
   });
+  await db.collection(C.reportData).insertOne({
+    dateInt: di('2026-09-30'),
+    danhMuc: [
+      {
+        client_id: 'TK002',
+        customer_code: 'KH002',
+        nav: 1_180_000_000,
+        stockValue: 900_000_000,
+        cashValue: 280_000_000,
+        cb: 280_000_000,
+        managementFee: 1_500_000,
+        performanceFee: 0,
+        twr: 1.21,
+        dateInt: di('2026-09-30'),
+      },
+      {
+        client_id: 'TK001',
+        customer_code: 'KH001',
+        nav: 1_300_000_000,
+        stockValue: 1_000_000_000,
+        cashValue: 300_000_000,
+        cb: 300_000_000,
+        managementFee: 9_000_000,
+        performanceFee: 40_000_000,
+        twr: 1.3,
+        dateInt: di('2026-09-30'),
+      },
+    ],
+  });
+  await db.collection(C.twr).insertMany([
+    { client_id: 'TK002', dateInt: di('2026-07-01'), twr: 1.1, vnindex: 0, prevVnindex: 1250 },
+    { client_id: 'TK002', dateInt: di('2026-09-30'), twr: 1.21, vnindex: 0.01, prevVnindex: 1300 },
+    { client_id: 'TK001', dateInt: di('2026-01-05'), twr: 1, vnindex: 0, prevVnindex: 1200 },
+  ]);
+  await db.collection(C.dailyIndex).insertMany([
+    { symbol: 'VNINDEX', dateInt: di('2026-09-29'), valueIndexes: 1300 },
+    { symbol: 'VNINDEX', dateInt: di('2026-09-30'), valueIndexes: 1313 },
+  ]);
+  await db.collection(C.currentCapital).insertMany([
+    { dateInt: di('2026-09-29'), total: 2_150_000_000 },
+    { dateInt: di('2026-09-30'), total: 2_150_000_000.5 },
+  ]);
+  await db.collection(C.cashflowV2).insertMany([
+    {
+      customer_code: 'KH002',
+      customer_name: 'Khách hàng Hai',
+      dateInt: di('2026-08-15'),
+      docdate: vn('2026-08-15'),
+      amount: 50_000_000,
+      Account: '1121',
+      ExpenseCatgCode: 'NB102',
+      Description: 'Nạp thêm vốn',
+    },
+    {
+      customer_code: 'KH001',
+      customer_name: 'Khách hàng Một',
+      dateInt: di('2026-01-05'),
+      docdate: vn('2026-01-05'),
+      amount: 1_000_000_000,
+      Account: '1121',
+      ExpenseCatgCode: 'NB101',
+      Description: 'Vốn ban đầu',
+    },
+  ]);
+  await db.collection(C.configReport).insertOne({
+    configName: 'Cảnh báo vượt ngưỡng tỷ trọng giao dịch',
+    config: [
+      { securityCode: 'TCSC', threshold: 50 },
+      { securityCode: 'VND', threshold: 30 },
+    ],
+  });
   await db.collection('users').insertOne({ _id: FIXTURE_USER_ID as never, email: 'nv1@example.test' });
   await db
     .collection(C.groupAccess)
